@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glimmerwood in 3D</title>
+<meta name="claude:search" content="Glimmerwood in real-time 3D: an exploration and tower defense game where you are a tree. You grow branches across dark, glowing valleys of wood, ice, mire and storm, gather amber and crystals, raise thorn towers against waves of beasts, befriend creatures, build them homes on your own trunk, evolve, and at last join your trees into one World Tree. By touch or mouse, with music, saved on your device.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Alegreya:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:dark;background:#120a2a;color:#f4ecff;font:500 16px/1.35 "Alegreya Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--in:max(12px,env(safe-area-inset-left));--top:max(10px,env(safe-area-inset-top));--bot:max(12px,env(safe-area-inset-bottom))}
+#c,#ink{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#ink{pointer-events:none}
+button{font:inherit;color:inherit;border:0;border-radius:14px;background:#1c1040d9;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #8ff6ff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.sel{background:#3b2d6e;color:#fff;box-shadow:inset 0 0 0 2px #8ff6ff}
+[hidden]{display:none!important}
+.play{visibility:hidden;opacity:0;transition:opacity .8s}
+.playing .play{visibility:visible;opacity:1}
+.scenic .play:not(#say){visibility:hidden;opacity:0}
+#stat{position:fixed;left:var(--in);top:var(--top);width:min(51vw,230px);padding:9px 12px;border-radius:14px;background:#0d0624e0;pointer-events:none;text-shadow:0 1px 4px #0a0418}
+#stat b{font-weight:700}
+#stat div{height:7px;border-radius:4px;background:#0a0418a0;margin:3px 0 5px;overflow:hidden}
+#stat i{display:block;height:100%;border-radius:4px}
+#stat p{display:flex;justify-content:space-between;margin:0;font-size:14px}
+#res{display:flex;gap:12px;font-weight:700;margin-top:6px}
+#res span{display:flex;align-items:center;gap:4px}
+#flow{font-size:14px;margin-top:5px!important;display:block!important}
+#flow .up{color:#a8f07a}
+#flow .down{color:#ff9a8a}
+#map{width:164px;height:164px;border-radius:50%;cursor:pointer;touch-action:manipulation;box-shadow:0 0 0 2px #4a3f70}
+#res svg{filter:drop-shadow(0 1px 2px #0a0418)}
+#side{position:fixed;right:max(12px,env(safe-area-inset-right));top:var(--top);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#say{position:fixed;left:50%;top:calc(var(--top) + 118px);transform:translateX(-50%);width:min(88vw,520px);text-align:center;font-size:18px;font-weight:700;pointer-events:none}
+#say:not(:empty){width:max-content;max-width:min(88vw,520px);background:#0d0624e0;border-radius:12px;padding:6px 14px}
+#wave{position:fixed;left:var(--in);bottom:calc(var(--bot) + 66px);text-align:left;font-weight:700}
+#wave small{display:block;font-weight:500;font-size:14px}
+/* an old zone is under attack: above the wave button, and remarks move up to make room */
+#threat{position:fixed;left:var(--in);bottom:calc(var(--bot) + 132px);text-align:left;font-weight:700;background:#6e3a10f2;box-shadow:inset 0 0 0 2px #ffb060}
+#threat small{display:block;font-weight:500;font-size:14px}
+#wave.hot{background:#8c2436f2;box-shadow:none}
+#wave.world{background:linear-gradient(90deg,#1c7f8c var(--p),#160c34f2 var(--p));box-shadow:inset 0 0 0 2px #7ff4ff}#wave.world.hot{background:linear-gradient(90deg,#a82a44 var(--p),#3a1028f2 var(--p));box-shadow:inset 0 0 0 2px #ff9ab0}
+#dock{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:var(--bot)}
+#dock button{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 18px;font-weight:700;font-size:17px;background:#160c34f2;box-shadow:inset 0 0 0 1px #6b5aa0}
+#dock .due{background:#c8f25a;color:#16240a;box-shadow:none}
+u{text-decoration:none}
+#dock u{background:#c8f25a;color:#16240a;border-radius:20px;min-width:24px;height:24px;display:grid;place-items:center;font-size:14px;padding:0 6px}
+#dock .due u{background:#16240a;color:#c8f25a}
+#menu,#home,#wave{background:#160c34f2;box-shadow:inset 0 0 0 1px #4a3f70}
+#powers{position:fixed;left:50%;bottom:var(--bot);transform:translateX(-50%);display:flex;gap:8px;max-width:96vw}
+#powers button{position:relative;overflow:hidden;min-height:60px;min-width:118px;font-weight:700;background:#0f8f9c;box-shadow:inset 0 0 0 2px #7ff4ff}
+#powers button.wait{background:#150d2c;box-shadow:inset 0 0 0 2px #4a3f70}
+#powers button.on{background:#c8f25a;color:#16240a;box-shadow:inset 0 0 0 2px #fff}
+#powers button.back{animation:back .7s}
+@keyframes back{0%{background:#fff;transform:scale(1.12)}100%{transform:none}}
+#powers i{position:absolute;left:0;bottom:0;width:100%;height:8px;background:#7ff4ff;transform-origin:left;display:none}
+#powers .wait i{display:block}
+#powers b{position:absolute;inset:0 0 6px;display:none;place-items:center;font-size:30px;line-height:1;color:#fff;z-index:1}
+#powers .wait b{display:grid}
+#powers span{position:relative}
+#powers .wait span,#powers .wait kbd{opacity:.16}
+@media(prefers-reduced-motion:reduce){#powers button.back{animation:none}}
+#powers kbd{position:relative;font:500 13px "Alegreya Sans",sans-serif;opacity:.7;margin-left:6px}
+#sheet{position:fixed;left:50%;bottom:calc(var(--bot) + 66px);transform:translateX(-50%);width:min(94vw,440px);max-height:calc(100% - 150px);display:flex;flex-direction:column;overflow:hidden;background:#130a2c;box-shadow:0 0 0 1px #46397a,0 18px 50px #05020fa0;border-radius:18px;z-index:3}
+#sheet .hd{flex:none;display:flex;align-items:stretch;border-bottom:1px solid #35295e;background:#0f0724}
+#sheet .hd h2{flex:1;font:700 22px/1.15 Alegreya,Georgia,serif;margin:0;padding:14px 16px 12px}
+#sheet .hd button{flex:1;width:auto;margin:0;border-radius:0;background:none;text-align:center;min-height:52px;padding:0 4px;color:#b9abd8;font-size:16px}
+#sheet .hd button:focus-visible{outline-offset:-4px}
+#sheet .hd .at{color:#fff;box-shadow:inset 0 -3px #8ff6ff}
+#sheet .hd .x{flex:0 0 52px;font-size:22px;color:#fff}
+#sheet .hd button+.x{border-left:1px solid #35295e}
+#sheet .hd u,#sheet .seg u{display:inline-block;width:9px;height:9px;border-radius:9px;background:#c8f25a;margin-left:6px;vertical-align:2px}
+#sheet .bd{overflow:auto;overscroll-behavior:contain;padding:14px 16px 16px;min-height:0}
+#sheet h3{font:700 18px/1.2 Alegreya,Georgia,serif;margin:16px 0 4px}
+#sheet .bd>h3:first-child,#sheet .seg+h3{margin-top:0}
+#sheet h3.mid{text-align:center}
+#sheet p{margin:8px 0}
+#sheet .bd>p:first-child{margin-top:0}
+#sheet .q{font:700 18px/1.35 Alegreya,Georgia,serif;color:#a8f4ff}
+#sheet .hint{font-size:15px;color:#ddd0f5}
+#sheet em{font:500 14px "Alegreya Sans",sans-serif;color:#8fd8d0;margin-left:8px}
+#sheet .cost{color:#ffcf7a}
+#sheet .warn{color:#ffab7a}
+#sheet button{display:block;width:100%;text-align:left;margin-top:8px;background:#2a1a5c;font-weight:700}
+#sheet button.sel{background:#3b2d6e}
+#sheet button.main{background:#c8f25a;color:#16240a;text-align:center}
+#sheet button.main:disabled{background:#2a2148;color:#c9bde6;opacity:1}
+#sheet button.mid{text-align:center}
+#sheet .bd>button.main:last-child{position:sticky;bottom:0;box-shadow:0 0 0 8px #130a2c;margin-top:14px}
+#sheet small{display:block;font-weight:500;font-size:14px;color:#cfc2ea}
+.up{color:#a8f07a}.down{color:#ff9a8a}
+#sheet .seg{display:flex;background:#0b0520;border-radius:12px;padding:3px;margin:5px 0 12px}
+#sheet .seg button{flex:1 1 0;min-width:0;margin:0;background:none;text-align:center;padding:5px 3px;border-radius:10px;font-size:15px;line-height:1.1;color:#cfc2ea}
+#sheet .seg button.sel{background:#3b2d6e;color:#fff}
+#sheet .seg small{font-size:13px;margin-top:1px}
+#sheet .lb,#sheet .top{display:flex;justify-content:space-between;gap:12px;color:#b9abd8;font-size:15px}
+#sheet .lb span+span{text-align:right}
+#sheet .lb b{color:#fff}
+#sheet .top{margin:0 0 10px;color:#fff;font-size:17px;font-weight:700}
+#sheet .card{background:#1e1440;border-radius:14px;padding:11px 14px;margin-top:10px}
+#sheet .card>b{font:700 18px/1.2 Alegreya,Georgia,serif}
+#sheet .card p{margin:3px 0 0;color:#ddd0f5}
+#sheet .card.got{background:#173a40}
+#sheet .food{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px}
+#sheet .food button{margin:0;text-align:center;padding:6px;font-size:15px}
+#sheet .who{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#sheet .who button{margin:0;padding:7px 12px;background:#1a1138}
+#sheet .who button.sel{background:#2c2058}
+#sheet .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#sheet .cols h3{margin:0 0 6px;font-size:17px;text-align:center}
+#sheet .cols button{position:relative;margin:0;text-align:center;padding:4px;min-height:46px;font-size:14.5px;line-height:1.1;border-radius:11px;background:#1e1440;color:#e9dfff}
+#sheet .cols small{font-size:12.5px;margin-top:2px}
+#sheet .cols div button+button{margin-top:10px}
+#sheet .cols div button+button::before{content:"";position:absolute;left:50%;top:-10px;height:10px;width:2px;background:#5a4a8c}
+#sheet .cols .got{background:#173a40;color:#c9f3ee}
+#sheet .cols .got small{color:#8fd8d0}
+#sheet .cols .next small{color:#ffcf7a}
+#sheet .cols .lock{color:#a99dc8;background:#170f33}
+#sheet .cols .lock small{color:#a99dc8}
+#sheet .cols .can{box-shadow:inset 0 0 0 2px #c8f25a}
+#sheet .cols .pick{box-shadow:inset 0 0 0 2px #8ff6ff}
+#sheet .cols .can.pick{background:#3a5a14;color:#fff;box-shadow:inset 0 0 0 2px #c8f25a}
+#sheet h3.mid{margin:12px 0 6px;font-size:17px}
+#sheet .card.foot{position:sticky;bottom:0;margin-top:12px;box-shadow:0 0 0 10px #130a2c}
+.meter{display:flex;align-items:center;gap:10px;margin:8px 0}
+.meter div{flex:1;height:8px;border-radius:4px;background:#0a0418;overflow:hidden}
+.meter div i{display:block;height:100%;border-radius:4px}
+.meter.thin{margin:5px 0 8px}
+.meter input{flex:1;min-width:0;height:44px;accent-color:#8ff6ff}
+#sheet .vol button{width:130px;margin:0}
+.near #say{visibility:hidden}
+.near #sheet{bottom:var(--bot);max-height:78%}
+/* choosing a tower: a slim tray, with the spot and its rings in full view above it */
+.tray #sheet{bottom:var(--bot);width:min(calc(100vw - 20px),700px)}
+.tray #powers,.tray #dock,.tray #wave,.tray #threat,.tray #say{visibility:hidden}
+#sheet .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#sheet .tiles button{margin:0;padding:7px 3px;text-align:center;background:#1e1440;font-size:14.5px;line-height:1.1;min-height:68px}
+#sheet .tiles svg{display:block;margin:0 auto 4px}
+#sheet .tiles small{font-size:12.5px;margin-top:2px}
+#sheet .tiles .sel{background:#332560}
+#sheet .tiles .full{color:#a99dc8}
+#sheet .tiles .full small{color:#ffab7a}
+.tray #sheet .foot{display:grid;grid-template-columns:1fr 92px 190px;gap:12px;align-items:center;margin-top:11px}
+.tray #sheet .foot p{margin:0;font-size:15px;line-height:1.3}
+.tray #sheet .foot button{margin:0;line-height:1.15}
+@media(max-width:600px){.tray #sheet .bd{padding:12px 10px}#sheet .tiles{gap:5px}#sheet .tiles button{font-size:12.6px;letter-spacing:-.2px;padding:6px 1px}.tray #sheet .foot{grid-template-columns:92px 1fr}.tray #sheet .foot p{grid-column:1/-1}}
+@media(min-width:900px){.near #sheet{left:auto;right:28px;transform:none;top:28px;bottom:28px;height:fit-content;max-height:calc(100% - 56px);margin:auto 0}}
+#veil{position:fixed;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .9s;z-index:2}
+#veil.on{opacity:1}
+#veil b{font:700 clamp(34px,7vw,56px)/1 Alegreya,Georgia,serif}
+#fell{position:fixed;inset:0;pointer-events:none;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 20px calc(9vh + 22px);text-shadow:0 2px 16px #0a0418,0 1px 3px #0a0418}
+#fell::before,#fell::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#06020f}
+#fell::before{top:0}#fell::after{bottom:0}
+#fell b{font:700 clamp(30px,6vw,48px)/1.1 Alegreya,Georgia,serif}
+#fell p{margin:6px 0 0;font-size:19px}
+#fell button{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(9vh + 12px);pointer-events:auto;font-weight:700}
+@media(max-width:600px){#fell{padding-bottom:calc(9vh + 76px)}}
+/* the story: a remark that fades by itself, and scenes in the same dark bands as a boss's fall */
+#voice{position:fixed;left:50%;bottom:calc(var(--bot) + 78px);transform:translateX(-50%);width:max-content;max-width:min(92vw,640px);text-align:center;text-wrap:balance;font:italic 700 19px/1.25 Alegreya,Georgia,serif;color:#c4f7ff;text-shadow:0 1px 3px #0a0418,0 0 12px #0a0418,0 0 4px #0a0418;pointer-events:none}
+.playing #voice{opacity:0;transition:opacity .7s}.playing #voice.on{opacity:1}.tray #voice{visibility:hidden!important}
+#tale{position:fixed;inset:0;z-index:2;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 20px calc(9vh + 58px);background:linear-gradient(#0a041800 45%,#0a0418c8 88%);touch-action:manipulation}
+#tale::before,#tale::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#06020f}
+#tale::before{top:0}#tale::after{bottom:0}
+#tale>div:first-child{width:min(100%,720px)}
+#taleWho{display:block;min-height:1.3em;font-size:16px;color:var(--hue)}
+#taleLine{margin:2px 0 0;font:700 clamp(21px,3.4vw,29px)/1.25 Alegreya,Georgia,serif;color:var(--hue);text-shadow:0 2px 16px #0a0418,0 1px 3px #0a0418;text-wrap:balance}
+#taleLine.in{animation:talein .5s}@keyframes talein{from{opacity:0;transform:translateY(6px)}}
+#tale.titled #taleLine{font-size:clamp(32px,6vw,50px)}
+#taleMore{position:absolute;bottom:calc(9vh + 22px);left:0;right:0;font-size:15px;color:#cfc2ea;pointer-events:none}
+#taleSkip{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(9vh + 10px);font-weight:700}
+#tale.asking{cursor:default;padding-bottom:calc(9vh + 14px)}
+#taleAsk{display:grid;gap:8px;width:min(100%,560px);margin-top:14px}
+#taleAsk button{background:#160c34f2;box-shadow:inset 0 0 0 1px #6b5aa0;padding:9px 16px;line-height:1.2}
+#taleAsk button:hover{background:#2c2058;box-shadow:inset 0 0 0 2px #8ff6ff}
+#taleAsk b{display:block;font:700 18px/1.2 Alegreya,Georgia,serif}
+#taleAsk small{display:block;margin-top:2px;font-size:14px;color:#cfc2ea}
+#sheet button.zone{border-left:6px solid;padding:12px 14px;margin-top:10px}
+#sheet .zone b{font:700 19px/1.2 Alegreya,Georgia,serif}
+#sheet .zone small{margin-top:4px}
+#title{position:fixed;inset:auto 0 0;padding:30vh 20px calc(var(--bot) + 22px);text-align:center;background:linear-gradient(#0a041800,#0a0418d0 75%);transition:opacity .8s}
+#title h1{font:700 clamp(38px,8vw,64px)/1 Alegreya,Georgia,serif;margin:0 0 10px;text-shadow:0 2px 24px #0a0418}
+#title p{margin:0 auto 16px;max-width:44ch}
+#title button{background:#c8f25a;color:#16240a;font-weight:700;font-size:19px;padding:12px 34px}
+.playing #title{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+body:not(.ready) #go{visibility:hidden}
+#load{position:fixed;left:0;right:0;top:40%;text-align:center}
+.ready #load{display:none}
+#sheet .help p:first-child{margin-top:0}
+/* how to play: columns where there is room, so nothing needs scrolling */
+@media(min-width:901px) and (min-height:501px){#sheet[data-t="How to play"]{width:min(calc(100vw - 48px),1120px);top:8px;bottom:8px;height:fit-content;max-height:calc(100% - 16px);margin:auto 0}#sheet .help{columns:3 280px;column-gap:32px}#sheet .help p{break-inside:avoid;margin:0 0 11px}#sheet[data-t="How to play"] .main{width:260px;margin:4px auto 0}}
+@media(max-width:900px){#map{width:140px;height:140px}#say{top:calc(var(--top) + 250px)}#dock,#wave{bottom:calc(var(--bot) + 68px)}#res{gap:6px;font-size:14.5px}#res span{gap:3px}.near #sheet .bd{padding:11px 14px 12px}#sheet .cols button{min-height:40px}#sheet .cols div button+button{margin-top:7px}#sheet .cols div button+button::before{top:-7px;height:7px}#sheet .cols h3{margin-bottom:3px}#sheet h3.mid{margin:8px 0 4px}#sheet .card.foot{margin-top:9px;padding:9px 12px}#sheet .who.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#sheet .who.many button{padding:6px 4px;text-align:center;font-size:14px;line-height:1.1}#sheet .who.many small{font-size:12.5px;margin-top:2px}#map{width:140px;height:140px}#powers{width:calc(100% - 24px)}#powers button{flex:1;min-width:0;padding:6px 4px;font-size:15px;line-height:1.1}#sheet{bottom:var(--bot);max-height:calc(100% - 110px)}}
+@media(max-width:900px) and (max-height:700px){.near #sheet{max-height:calc(100% - 64px)}}
+@media(max-width:900px) and (max-height:500px){#map{width:128px;height:128px}#say{top:calc(var(--top) + 196px)}.near #sheet,#sheet{max-height:calc(100% - 24px)}.near #sheet{width:min(94vw,640px)}#sheet .card.foot{display:grid;grid-template-columns:1fr 240px;column-gap:14px;align-items:center}#sheet .card.foot button{grid-area:1/2/3/3;margin:0}}
+@media(max-width:600px){#powers{gap:6px}#powers button{font-size:14px;letter-spacing:-.2px;padding:6px 2px}#powers kbd{display:none}}
+.many #powers button{min-width:min(118px,calc(96vw/7 - 8px))}
+@media(max-width:600px){.many #powers{display:grid;grid-template-columns:repeat(3,1fr);width:calc(100vw - 24px);max-width:none}.many #powers.four{grid-template-columns:repeat(4,1fr)}.many #powers button{min-height:46px;min-width:0}.many #powers b{font-size:24px}.many #dock,.many #wave{bottom:calc(var(--bot) + 106px)}}
+@media(max-width:900px){#voice{bottom:calc(var(--bot) + 130px);font-size:18px}}
+@media(max-width:600px){.many #voice{bottom:calc(var(--bot) + 168px)}}
+@media(max-width:900px){#threat{bottom:calc(var(--bot) + 134px)}.threat #voice{bottom:calc(var(--bot) + 200px)}}
+@media(max-width:600px){.many #threat{bottom:calc(var(--bot) + 172px)}.many.threat #voice{bottom:calc(var(--bot) + 238px)}}
+@media(max-height:500px){#tale{padding-bottom:calc(9vh + 40px)}#tale.asking{padding-bottom:calc(9vh + 4px)}#taleAsk{width:min(100%,860px);grid-template-columns:repeat(3,1fr);margin-top:8px}#taleMore{bottom:calc(9vh + 12px)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glimmerwood">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#120a2a">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="ink"></canvas>
+<p id="load">Growing the wood…</p>
+<div id="stat" class="play"><b id="lv"></b><div><i id="xp" style="background:#ffd45a"></i></div><p><span>Trunk</span><span id="hpn"></span></p><div><i id="hp" style="background:#6ff0a0"></i></div><p><span>Sap</span><span id="sapn"></span></p><div><i id="sap" style="background:#6fe8ff"></i></div><div id="res" style="background:none;height:auto;overflow:visible"></div><p id="flow"></p></div>
+<div id="side" class="play"><canvas id="map" role="img" aria-label="Map of what you have explored"></canvas><button id="menu">Menu</button><button id="home" hidden>To tree</button></div>
+<div id="say" class="play" aria-live="polite"></div>
+<button id="wave" class="play"></button><button id="threat" class="play" hidden></button>
+<div id="powers" class="play"></div>
+<div id="dock" class="play"><button id="tree">Your tree</button></div>
+<div id="sheet" role="dialog" hidden></div>
+<div id="voice" class="play" aria-live="polite"></div>
+<div id="tale" role="dialog" aria-label="Story" hidden><div aria-live="polite"><b id="taleWho"></b><p id="taleLine"></p></div><div id="taleAsk" hidden></div><small id="taleMore"></small><button id="taleSkip">Skip</button></div>
+<div id="fell" hidden><b></b><p></p><button id="skip">Skip</button></div>
+<div id="veil" aria-hidden="true"><b></b></div>
+<div id="title"><h1>Glimmerwood</h1><p id="lead">You are a sapling in a dark wood. Grow, make friends, and find out what is making the beasts so hungry.</p><button id="go">Wake the tree</button></div>
+<script src="rules/defense.js"></script>
+<script src="rules/sim.js"></script>
+<script src="rules/rivals.js"></script>
+<script src="rules/traits.js"></script>
+<script src="rules/jobs.js"></script>
+<script src="rules/world.js"></script>
+<script src="rules/threats.js"></script>
+<script src="rules/story.js"></script>
+<script src="rules/audio.js"></script>
+<script>
+addEventListener('error', e => { const l = document.getElementById('load'); if (!document.body.classList.contains('ready')) l.textContent = 'This device could not start the 3D view. ' + (e.message || ''); });
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
