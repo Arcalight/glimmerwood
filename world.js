@@ -232,9 +232,9 @@ export class World {
     for (const [id, b] of this.branches) if (!live.has(id)) { this.fell(b); this.branches.delete(id); }
     const wood = G.nodes.map(n => n.id).join() + '/' + G.deposits.length; if (wood !== this.wood) { this.wood = wood; this.ways = plan(G); }
     for (const n of G.nodes) if (n.id) this.branch(G, n, dt);
-    for (const d of G.deposits) { this.thing(d, d.k === 'sap' ? 1.15 : d.k === 'lamp' ? 1.3 : 0.55 + 0.85 * d.left / (d.k === 'honey' ? 4 : 8), d.found); this.claim(d); }
-    for (const l of G.lairs) this.thing(l, l.dead ? 0.35 : 1, l.found);
-    for (const f of G.finds) this.thing(f, 1, f.found && !f.done && f.k !== 'boss');
+    for (const d of G.deposits) { this.thing(d, d.k === 'sap' ? 1.15 : d.k === 'lamp' ? 1.3 : 0.55 + 0.85 * d.left / (d.k === 'honey' ? 4 : 8), d.found && Sim.Under.shows(G, d)); this.claim(d); }
+    for (const l of G.lairs) this.thing(l, l.dead ? 0.35 : 1, l.found && Sim.Under.shows(G, l));
+    for (const f of G.finds) this.thing(f, 1, f.found && !f.done && f.k !== 'boss' && Sim.Under.shows(G, f));
   }
 }
 

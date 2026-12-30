@@ -301,7 +301,7 @@ var Sim = (() => {
   const nodeHp = G => (40 + 6 * G.lvl) * (has(G, 'limbs') ? 3 : 1) * (1 + 0.3 * of(G, 'guardian') + 0.1 * boon(G, 'bark')) * (joined(G, 'glimmer') ? 1.3 : 1) * (1 + 0.06 * grown3(G, 'ring'));
   const nodeMax = (G, n) => nodeHp(G) * (n.post ? 4 : n.job === 'thorn' ? 2.5 : n.job && n.job !== 'harvest' ? 1.6 : 1);
   const segMax = G => (has(G, 'long') ? 230 : 150) + (G.type === 'grove' ? 30 : 0);
-  const sight = G => (has(G, 'eyes') ? 280 : 180) + (ZONES[G.zone].farSight || 0) + 20 * homeStrength(G, 'branch');
+  const sight = G => ZONES[G.zone].sight || (has(G, 'eyes') ? 280 : 180) + (ZONES[G.zone].farSight || 0) + 20 * homeStrength(G, 'branch');
   const sapMax = G => 60 + 6 * G.lvl + (has(G, 'wander') ? 60 : 0);
   const sapRate = G => (ZONES[G.zone].rise ?? 0.9) + G.deposits.reduce((n, d) => n + (d.k === 'sap' ? Sim.flowOf(d) : 0), 0) + (has(G, 'canopy') ? 1 : 0) + (has(G, 'wander') ? 2 : 0) + 0.25 * homeStrength(G, 'branch') + 0.4 * of(G, 'grove') + 0.5 * boon(G, 'soil') + 0.6 * G.nodes.filter(n => n.post).length + (joined(G, 'mire') ? 3 : 0);
   const sapPerStep = G => (has(G, 'canopy') ? 0.05 : 0.1) * (ZONES[G.zone].sapCost || 1) * (G.type === 'guardian' ? 1.25 : 1) * (G.type === 'grove' ? 0.87 - 0.07 * G.stage : 1) * (1 - 0.05 * boon(G, 'runners'));

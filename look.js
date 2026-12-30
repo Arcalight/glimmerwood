@@ -18,7 +18,7 @@ seenTex.magFilter = seenTex.minFilter = THREE.LinearFilter; seenTex.unpackAlignm
 const v3s = n => ({ value: Array.from({ length: n }, () => new THREE.Vector3()) });
 export const U = {
   // the colours of the place you are in (places.js). uPlace: how much of it is ice, mire and storm
-  uAmb: v3s(2), uMist: v3s(2), uSky: v3s(4), uCloud: v3s(3), uFog: v3s(2), uMoonC: v3s(1), uDisc: v3s(1), uRimC: v3s(1), uTint: v3s(1), uPlace: { value: new THREE.Vector3() }, uHill: { value: 1 }, uCave: { value: 0 }, uFlash: { value: 0 },
+  uAmb: v3s(2), uMist: v3s(2), uSky: v3s(4), uCloud: v3s(3), uFog: v3s(2), uMoonC: v3s(1), uDisc: v3s(1), uRimC: v3s(1), uTint: v3s(1), uPlace: { value: new THREE.Vector3() }, uHill: { value: 1 }, uCave: { value: 0 }, uDeep: { value: 0 }, uFlash: { value: 0 },
   uT: { value: 0 }, uSeen: { value: seenTex }, uFocus: { value: new THREE.Vector3() },
   uL: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLC: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector3()) },
   uTree: { value: new THREE.Vector4(0, 4, 0, 1) }, uTreeCol: { value: new THREE.Vector3(0.1, 0.95, 1) },
@@ -28,13 +28,13 @@ export const U = {
 const PARTS = { uAmb: 'amb', uMist: 'mist', uSky: 'sky', uCloud: 'cloud', uFog: 'fog', uMoonC: 'moon', uDisc: 'disc', uRimC: 'rim', uTint: 'tint' }, KIND = { glimmer: [0, 0, 0], rime: [1, 0, 0], mire: [0, 1, 0], crag: [0, 0, 1], basin: [0, 0, 1] };
 export function tintTo(id, k = 1) {
   const P = PLACES[id], go = (v, c) => { v.x += (c[0] - v.x) * k; v.y += (c[1] - v.y) * k; v.z += (c[2] - v.z) * k; };
-  for (const u in PARTS) { const c = P[PARTS[u]]; U[u].value.forEach((v, i) => go(v, U[u].value.length > 1 ? c[i] : c)); } go(U.uPlace.value, KIND[id] || KIND.glimmer); U.uCave.value += ((id === 'under' ? 1 : 0) - U.uCave.value) * k;
+  for (const u in PARTS) { const c = P[PARTS[u]]; U[u].value.forEach((v, i) => go(v, U[u].value.length > 1 ? c[i] : c)); } go(U.uPlace.value, KIND[id] || KIND.glimmer); U.uCave.value += ((id === 'under' ? 1 : 0) - U.uCave.value) * k; U.uDeep.value = U.uCave.value;
 }
 export function settle(id) { hill = U.uHill.value = PLACES[id].hill; tintTo(id); }
 // darkness lifts slowly where your branches have reached
 const seenNow = new Float32Array(COLS * ROWS);
-// In the Underdark Garden, ground you have found stays dim until your light falls on it (rules/under.js). lit.n goes up when the light moves
-export const lit = { map: new Uint8Array(COLS * ROWS), n: 0, on: false }; const DIM = 52, held = new Uint8Array(COLS * ROWS); let litT = 0;
+// In the Underdark Garden, ground you have found goes dark again until your light falls on it (rules/under.js). lit.n goes up when the light moves
+export const lit = { map: new Uint8Array(COLS * ROWS), n: 0, on: false }; const DIM = 0, held = new Uint8Array(COLS * ROWS); let litT = 0;
 export function relight(G) {
   lit.on = !!Sim.ZONES[G.zone].dark; litT = 0.12; if (!lit.on) return; held.set(lit.map); Sim.Under.chart(G, lit.map); if (held.some((v, i) => v !== lit.map[i])) lit.n++;
 }
@@ -47,7 +47,7 @@ export function updateSeen(G, dt) {
 export function snapSeen(G) { relight(G); for (let i = 0; i < seenNow.length; i++) seenTex.image.data[i] = seenNow[i] = shown(G, i); seenTex.needsUpdate = true; }
 
 export const COMMON = /* glsl */`
-uniform float uT; uniform sampler2D uSeen; uniform vec3 uFocus, uMoon, uTreeCol; uniform vec4 uTree;
+uniform float uT,uDeep; uniform sampler2D uSeen; uniform vec3 uFocus, uMoon, uTreeCol; uniform vec4 uTree;
 uniform vec4 uL[${LIGHTS}]; uniform vec3 uLC[${LIGHTS}]; uniform vec3 uAmb[2], uMist[2], uMoonC[1]; uniform float uHill, uFlash;
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
@@ -68,7 +68,7 @@ vec3 finish(vec3 col, vec3 w){
   float d=distance(cameraPosition,w), edge=noise(w.xz*.35+uT*.06);
   float seen=smoothstep(.15,.75,seenAt(w.xz)+(edge-.5)*.35);
   float high=w.y-ground(w.xz);
-  col=mix(col,mistCol(d)*(.55+.5*edge),(1.-seen)*mix(.93,.72,smoothstep(1.,9.,high)));
+  col=mix(col,mistCol(d)*(.55+.5*edge),(1.-seen)*mix(.93+.055*uDeep,.72+.21*uDeep,smoothstep(1.,9.,high)));
   float f=1.-exp(-pow(d*.0088,1.8)); f=clamp(f+.22*exp(-max(high,0.)*.35)*smoothstep(34.,100.,d),0.,.86)*mix(1.,.62,smoothstep(16.,30.,w.y));
   return mix(col,mistCol(d),f);
 }`;

@@ -125,7 +125,7 @@ export class Life {
     // a flash for each fresh blow, never for the steady harm of fire or thorns
     v.wait = Math.max(0, (v.wait || 0) - dt); v.flash = Math.max(0, (v.flash || 0) - dt * 3); if ((v.hp ?? o.hp) - o.hp > Math.min(40, (o.max || 100) * 0.03) && !v.wait) { v.flash = 0.6; v.wait = 0.6; } v.hp = o.hp;
     const wind = o.wind > 0 ? Math.sin(U.uT.value * 40) * 0.05 : 0;
-    if (extra.foe && o.lit === false && !o.wave && o.hp > 0 && !this.found(G, o)) return v; // in the Underdark Garden, nothing of yours has been there yet
+    if (extra.foe && o.lit === false && o.hp > 0) return v; // in the dark of the Underdark Garden, only its eyes show (main.js)
     const back = v.over || 0; this.herd(extra.form || k).add(x + wind, y + (k === 'hermit' ? -0.3 * back : Math.sin(back * Math.PI / 2) * 2.1) * v.size, z, v.h, v.size, [v.ph, v.go, lunge + (o.wind > 0 ? -0.8 : 0) + (k === 'queen' && o.open > 0 ? -1 + 0.5 * Math.sin(U.uT.value * 13) : 0), v.flash], [o.burn > 0 ? 1 : 0, o.hold > 0 && !(o.open > 0) ? 1 : 0, o.trait === 'shell' ? 1 : 0, 0], back > 0.01 ? back * (k === 'hermit' ? 0.3 : Math.PI) + Math.sin(U.uT.value * 9) * 0.07 * back : 0);
     return v;
   }
@@ -133,7 +133,6 @@ export class Life {
   // the Dust Scarab on the move under the sand: the ground itself humps up and runs
   wave(b, v, dt) { const deep = b.k === 'queen', d = deep ? this.furrow : this.dune, y = ground(v.x, v.z), k = 1 - v.up; d.visible = true; d.position.set(v.x, y - 1.6 + 1.7 * k + (b.rise ? 0.3 * Math.sin(U.uT.value * 30) : 0), v.z); d.rotation.y = v.h; d.scale.setScalar(1.35 + (b.rise ? 0.35 : 0)); if (Math.random() < dt * 40) this.spark(v.x + (Math.random() - 0.5) * 5, y + 0.6, v.z + (Math.random() - 0.5) * 5, 4, deep ? [0.3, 0.2, 0.36] : [0.5, 0.27, 0.14], { speed: 4, size: 0.55, life: 0.8 }); this.light(v.x, 3.5, v.z, 10, deep ? [0.9, 0.4, 0.75] : [0.8, 0.45, 0.2], 9); }
 
-  found(G, o) { return !!G.seen[Math.floor(o.y / Sim.CELL) * Math.ceil(Sim.W / Sim.CELL) + Math.floor(o.x / Sim.CELL)]; }
   herd(k) { return this.herds[k] || (this.herds[k] = new Herd(this.scene, k)); }
   // a companion at home on your tree: it stands, breathes and looks about
   resident(who, G, x, y, z, h, size) { this.herd(formOf(G, who)).add(x, y, z, h, size * SIZE[who] * (1 + 0.14 * Sim.allyStage(G.allies[who])), [U.uT.value * 0.9, 0, 0, 0], [0, 0, 0, 0]); this.light(x, y + 0.8, z + 0.6, 2.6, [0.35, 0.5, 0.45], 2); }
@@ -161,8 +160,8 @@ export class Life {
     // the Underdark Garden: lantern caps that are awake, the glow your powers leave, and what will dazzle the queen while she digs
     if (Sim.ZONES[G.zone].dark) { const digs = G.beasts.some(b => b.k === 'queen' && b.dig > 0); for (const d of G.deposits) if (Sim.Under.awake(d)) { const x = wx(d.x), z = wz(d.y); this.light(x, ground(x, z) + 3, z, 19, [1.35, 0.72, 1.15], 5); if (Math.random() < dt * 1.5) this.spark(x, ground(x, z) + 2, z, 1, RESCOL.lamp, { speed: 0.5, up: 1.4, size: 0.12, life: 2.2 }); if (digs) this.ring(x, z, Sim.Under.BRIGHT * S, 0.97, RESCOL.lamp, 0.15 + 0.05 * Math.sin(t * 4), 0.1); } }
     for (const g of G.glows || []) if (g.zone === G.zone) { const k = Math.min(1, g.t / 1.5), x = wx(g.x), z = wz(g.y); this.light(x, ground(x, z) + 2.5, z, Math.min(26, g.r * S * 1.3), [0.8 * k, 0.5 * k, 0.75 * k], 5); if (g.own) this.ring(x, z, Math.min(g.r, 400) * S, 0.98, RESCOL.lamp, 0.35 * k, 0.12); }
-    for (const d of G.deposits) if (d.found && (d.left > 0 || d.k === 'sap')) { const x = wx(d.x), z = wz(d.y), y = ground(x, z), c = RESCOL[d.k] || [0.3, 0.9, 1]; if (this.beacons && !d.near) this.beam([x, y + 6, z], [x, y, z], c.map(v => v * 0.21), 0.7); if (d.k !== 'lamp' && (d.tapped || d.busy)) { if (Math.random() < dt * 2.2) this.spark(x, y + 0.6, z, 1, c, { home: 1, life: 1.7, size: 0.2, speed: 0.8, up: 1.5 }); } this.light(x, 1.2, z, d.k === 'sap' ? 6 : 5, (RESCOL[d.k] || [0.4, 1, 1]).map(c => c * 0.6), 0); }
-    for (const l of G.lairs) if (l.found && !l.dead) this.light(wx(l.x), 1.5, wz(l.y), 6.5, [1.2, 0.18, 0.08], 1);
+    for (const d of G.deposits) if (d.found && Sim.Under.shows(G, d) && (d.left > 0 || d.k === 'sap')) { const x = wx(d.x), z = wz(d.y), y = ground(x, z), c = RESCOL[d.k] || [0.3, 0.9, 1]; if (this.beacons && !d.near) this.beam([x, y + 6, z], [x, y, z], c.map(v => v * 0.21), 0.7); if (d.k !== 'lamp' && (d.tapped || d.busy)) { if (Math.random() < dt * 2.2) this.spark(x, y + 0.6, z, 1, c, { home: 1, life: 1.7, size: 0.2, speed: 0.8, up: 1.5 }); } this.light(x, 1.2, z, d.k === 'sap' ? 6 : 5, (RESCOL[d.k] || [0.4, 1, 1]).map(c => c * 0.6), 0); }
+    for (const l of G.lairs) if (l.found && !l.dead && Sim.Under.shows(G, l)) this.light(wx(l.x), 1.5, wz(l.y), 6.5, [1.2, 0.18, 0.08], 1);
 
     // the rules' own effects, drawn in depth
     for (const f of G.fx) {

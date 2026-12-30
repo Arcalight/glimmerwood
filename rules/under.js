@@ -22,9 +22,9 @@
   };
 
   ZONES.under = {
-    name: 'Underdark Garden', crystals: ['ember', 'frost'], boss: 'queen', tough: 2.2, dark: true, farSight: -70, stories: Sim.STORIES.length, guards: { ember: 'angler', frost: 'gloom', honey: 'gnaw' },
+    name: 'Underdark Garden', crystals: ['ember', 'frost'], boss: 'queen', tough: 2.2, dark: true, sight: 90, stories: Sim.STORIES.length, guards: { ember: 'angler', frost: 'gloom', honey: 'gnaw' },
     rank: 'Harder', col: '#f2a6e4', land: 'A cavern with no sky: your branches light only a narrow strip, and your towers strike only what is lit. Reach the lantern caps and they light the ground far around.',
-    arrive: ['“It is very dark. I appear to be the lamp.”', 'You see only as far as your light reaches, and your towers cannot strike what they cannot see. Eyes in the dark mean something is out there.', 'Branches and towers light only what is close to them, and a power lights up where it lands for a moment. The pink glimmers far off are sleeping lantern caps: grow a branch to one and it lights the ground far around, so your towers there can strike at full reach.', 'Ember crystals shape your body and frost crystals your crown.'],
+    arrive: ['“It is very dark. I appear to be the lamp.”', 'You see only as far as your light reaches, and your towers cannot strike what they cannot see. Nothing shows outside the light, whatever you have learned: Seeing leaves does nothing here. Eyes just past its edge mean something is about to step in.', 'Branches and towers light only what is close to them, and a power lights up where it lands for a moment. The pink glimmers far off are sleeping lantern caps: grow a branch to one and it lights the ground far around, so your towers there can strike at full reach.', 'Ember crystals shape your body and frost crystals your crown.'],
     ending: '“The hole is exactly the shape of a tree.”',
     // the 3D game lays out its own valley (valley.js); these only stand in until it does
     deposits: [['amber', 1700, 1500], ['sap', 1500, 1710], ['amber', 1300, 1440], ['lamp', 1150, 1700], ['lamp', 1900, 1350], ['honey', 1450, 1100], ['ember', 800, 1300], ['ember', 760, 1700], ['frost', 2200, 1400], ['frost', 2250, 1750], ['lamp', 1300, 560], ['lamp', 1700, 560]],
@@ -64,6 +64,10 @@
   }
   // sleeping lantern caps you have not found shine faintly through the dark, if one is not too far from your branches. Those around the queen keep still
   const GLIMPSE = 760, glimpses = G => { const her = G.finds.find(f => f.k === 'boss'); return lamps(G).filter(d => !d.found && !(her && !G.won && dist(her, d) < 420) && G.nodes.some(n => dist(n, d) < GLIMPSE)); };
+
+  // what the dark hides: a thing you have found shows only in your light, or while a branch holds it. Eyes show a little way beyond the light
+  let list = [], whose = null, when = -1; const near = G => { if (whose !== G || when !== G.t) { whose = G; when = G.t; list = lights(G); } return list; };
+  const EYES = 150, shows = (G, o) => !dark(G) || !!o.near || litAt(near(G), o), eyes = (G, b) => litAt(near(G), b, EYES);
 
   let tick = 0;
   hooks.step.push((G, dt) => {
@@ -145,5 +149,5 @@
   Object.assign(CUES, { queen: [2, ['Something large is listening to me. I am trying to grow quietly.']], newt: [2, ['It has a small lamp on its head. So I am not the only one.']], lamp: [1, ['I touched it, and it lit up. I am choosing to feel flattered.', 'Another lantern. The dark took a step back.'], ['The lantern woke, and three others asked it who was there.']] });
   PLACE.under = ['There are eyes out there. I am counting them in pairs, and hoping.', 'I keep growing upward out of habit. There is a ceiling.', 'Something dripped on me. It has been on its way down for a hundred years.'];
 
-  Sim.Under = { LIGHT, BRIGHT, DIG, dark, awake, lamps, lights, litAt, chart, glimpses };
+  Sim.Under = { shows, eyes, LIGHT, BRIGHT, DIG, dark, awake, lamps, lights, litAt, chart, glimpses };
 })(typeof module !== 'undefined' ? require('./sim.js') : Sim);
