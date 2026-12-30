@@ -5,7 +5,7 @@ import { ground } from './look.js';
 import { Puppet, smooth, track } from './rig.js';
 import { DEATHS } from './deaths.js';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, HOME = [0.35, 1, 1], N = [0], TILT = [[0, 0.16], [1.6, 0.18], [3.6, 0.28]], turned = a => Math.atan2(Math.sin(a), Math.cos(a));
-export const WORDS = { boss: 'The hunger lets go of it.', wyrm: 'The ice remembers how to be water.', king: 'The water gives back what it was keeping.', roc: 'The sky lets out its breath.', scarab: 'The wells go quiet, and begin to fill.', hunger: 'Under all that hunger, she was very small.' };
+export const WORDS = { boss: 'The hunger lets go of it.', wyrm: 'The ice remembers how to be water.', king: 'The water gives back what it was keeping.', roc: 'The sky lets out its breath.', scarab: 'The wells go quiet, and begin to fill.', queen: 'Far away, something small knocks back.', hunger: 'Under all that hunger, she was very small.' };
 const noise = (name, p) => window.Sound?.play(name, p);
 export const puppet = (life, k) => { const all = life.puppets || (life.puppets = {}); return all[k] || (all[k] = new Puppet(life, DEATHS[k]?.model || k, DEATHS[k] || DEATHS.plain)); };
 // Made ahead of time, so nothing has to be built, or its shader compiled, at the moment of the last blow

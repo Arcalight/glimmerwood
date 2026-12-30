@@ -4,10 +4,11 @@
 import * as THREE from 'three';
 import { wilds } from './wilds.js';
 import { basin } from './basin.js';
+import { under } from './under.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), HEAD = [0, 0, 1, 0], pairs = f => { f(1); f(-1); };
 const hex = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; }, mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 // beasts that wear this look (life.js lights them from both sides, and keeps their red edge to the very rim)
-export const COATED = ['gnaw', 'cinder', 'snap', 'boss', 'hunger', 'hop', 'shell', 'wolf', 'elk', 'leech', 'heron', 'drake', 'ram', 'wyrm', 'king', 'roc', 'moth', 'kit', 'mud', 'crag', 'asp', 'scorp', 'scarab', 'skip'];
+export const COATED = ['gnaw', 'cinder', 'snap', 'boss', 'hunger', 'hop', 'shell', 'wolf', 'elk', 'leech', 'heron', 'drake', 'ram', 'wyrm', 'king', 'roc', 'moth', 'kit', 'mud', 'crag', 'asp', 'scorp', 'scarab', 'skip', 'gloom', 'angler', 'queen', 'newt'];
 
 export function growth({ Geo, curve, rand, reseed }) {
   // hair laid over a tube: small blades that follow its skin backwards. arc: how far down the sides it reaches, 0..PI
@@ -147,8 +148,8 @@ export function growth({ Geo, curve, rand, reseed }) {
     return [[fern, 420, 0.8, 1.6], [log, 16, 0.8, 1.4], [stone, 46, 0.6, 1.5], [tuft, 60, 0.7, 1.3]];
   };
   // NEW: whole models. MORE: what is added to a model from shapes.js
-  const tools = { Geo, curve, rand, reseed, fur, leg, eye, strands }, far = wilds(tools), dry = basin(tools); far.WOODS.basin = dry.WOOD;
-  return { NEW: { ...NEW, ...far.NEW, ...dry.NEW }, MORE: { ...MORE, ...far.MORE }, tree: (k, leaf, zone, light) => (zone === 'glimmer' ? tree(k, leaf, light) : far.tree(k, leaf, zone, light)), floor: zone => (zone === 'glimmer' ? floor() : zone === 'basin' ? dry.FLOOR(far) : far.floor(zone)) };
+  const tools = { Geo, curve, rand, reseed, fur, leg, eye, strands }, far = wilds(tools), dry = basin(tools), deep = under(tools); far.WOODS.basin = dry.WOOD; far.WOODS.under = deep.WOOD;
+  return { NEW: { ...NEW, ...far.NEW, ...dry.NEW, ...deep.NEW }, MORE: { ...MORE, ...far.MORE }, tree: (k, leaf, zone, light) => (zone === 'glimmer' ? tree(k, leaf, light) : far.tree(k, leaf, zone, light)), floor: zone => (zone === 'glimmer' ? floor() : zone === 'basin' ? dry.FLOOR(far) : zone === 'under' ? deep.FLOOR(far) : far.floor(zone)) };
 }
 
 // moss, bare earth and fallen leaves, only as far as you could make them out

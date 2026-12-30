@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Glimmerwood in 3D</title>
-<meta name="claude:search" content="Glimmerwood in real-time 3D: an exploration and tower defense game where you are a tree. You grow branches across dark, glowing valleys of wood, ice, mire, sand and storm, gather amber and crystals, raise thorn towers against waves of beasts, befriend creatures, build them homes on your own trunk, evolve, and at last join your trees into one World Tree. By touch or mouse, with music, saved on your device.">
+<meta name="claude:search" content="Glimmerwood in real-time 3D: an exploration and tower defense game where you are a tree. You grow branches across dark, glowing valleys of wood, ice, mire, sand, storm and darkness, gather amber and crystals, raise thorn towers against waves of beasts, befriend creatures, build them homes on your own trunk, evolve, and at last join your trees into one World Tree. By touch or mouse, with music, saved on your device.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Alegreya:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -237,6 +237,7 @@ body:not(.ready) #go{visibility:hidden}
 <script src="rules/threats.js"></script>
 <script src="rules/story.js"></script>
 <script src="rules/basin.js"></script>
+<script src="rules/under.js"></script>
 <script src="rules/audio.js"></script>
 <script>
 addEventListener('error', e => { const l = document.getElementById('load'); if (!document.body.classList.contains('ready')) l.textContent = 'This device could not start the 3D view. ' + (e.message || ''); });

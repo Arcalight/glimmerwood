@@ -203,7 +203,7 @@ var Sim = (() => {
     for (const d of G.deposits) if (zone.guards[d.k]) guard(G, zone.guards[d.k], d, evolved());
     for (const l of G.lairs) { guard(G, l.k, l, evolved()); guard(G, l.k, l); }
     const points = G.points;
-    reveal(G, TRUNK, 280);
+    planting = true; reveal(G, TRUNK, 280); planting = false; // 3D version only: a new sprout's first look around is not experience
     G.xp = 0; G.points = points; G.events = [];
     G.hp = maxHp(G);
   }
@@ -224,6 +224,7 @@ var Sim = (() => {
       if (n) G.rearmed = n;
     }
     if (G.towerMode !== 'upkeep') Siege.toUpkeep(G);
+    if (!G.homeShare) { G.homeShare = 1; catchUp(G); } // 3D version only
     // a boss already awake in an older save takes on its new size, keeping the same share of health
     for (const z of [G, ...Object.values(G.away || {})]) for (const b of z.beasts || []) { const q = BEASTS[b.k]; if (q.boss && b.max < q.hp) { b.hp *= q.hp / b.max; b.max = q.hp; } }
     return G;
@@ -323,8 +324,33 @@ var Sim = (() => {
       if (PAIR(o.k) >= 0 && !(G.taught || (G.taught = {}))[o.k]) { G.taught[o.k] = 1; G.events.push(['crystal', o.k]); }
     }
   }
-  const isSeen = (G, p) => !!G.seen[Math.floor(p.y / CELL) * Math.ceil(W / CELL) + Math.floor(p.x / CELL)];
+  const isSeen = (G, p) => p.lit !== false && !!G.seen[Math.floor(p.y / CELL) * Math.ceil(W / CELL) + Math.floor(p.x / CELL)]; // 3D version only: lit is false for a beast in the dark of the Underdark Garden (under.js)
+  // 3D version only (Andrew, 29 December 2026): experience from any zone also levels your first tree, the one the ending
+  // begins in. Every other zone's tree still starts at level 1 and levels on its own.
+  let planting = false;
   function gain(G, n) {
+    grow(G, n);
+    if (G.zone !== 'glimmer' && !planting) feedHome(G, n);
+  }
+  function feedHome(G, n) {
+    const home = G.away && G.away.glimmer; if (!home) return;
+    const best = bestLevel(G), H = Object.assign({}, G, home, { zone: 'glimmer', events: [], fx: [] });
+    grow(H, n); home.xp = H.xp;
+    if (H.lvl === home.lvl) return;
+    home.lvl = H.lvl; home.hp = H.hp; G.points = H.points; G.best = H.best;
+    G.events.push(['say', `Your first tree, in Glimmerwood, grows to level ${H.lvl}.`]);
+    if (best < GATES[G.stage] && H.lvl >= GATES[G.stage]) G.events.push(['gate']);
+  }
+  // what was earned in other zones before they counted goes to the first tree, once
+  function catchUp(G) {
+    const earned = z => { let t = z.xp || 0; for (let l = 1; l < z.lvl; l++) t += xpNeed(l); return t; };
+    const others = Object.entries(G.away || {}).filter(([id]) => id !== 'glimmer').map(([, z]) => z);
+    if (G.zone !== 'glimmer') others.push(G);
+    const n = others.reduce((t, z) => t + earned(z), 0); if (!n) return;
+    G.events = G.events || []; G.fx = G.fx || [];
+    if (G.zone === 'glimmer') grow(G, n); else feedHome(G, n);
+  }
+  function grow(G, n) {
     G.xp += n;
     // levelling stops at a gate until you evolve; one full level of experience waits for you
     const gate = GATES[G.stage] || Sim.World.cap(G) + 1, top = Sim.World.cap(G); // 3D version only: the World Tree grows on past 16
@@ -541,6 +567,7 @@ var Sim = (() => {
       const reachOf = n => n.job === 'harvest' && !n.off ? reachG + 90 : reachG;
       const near = d.near = grown.some(n => dist(n, d) < reachOf(n)); // 3D version only: near is kept, to draw it as yours
       if (d.k === 'sap') { if (near && !d.tapped) G.events.push(['say', 'Your branch taps a sap spring. Sap flows faster.']); d.tapped = near; continue; }
+      if (d.k === 'lamp') { d.tapped = near; continue; } // 3D version only: a lantern cap (under.js)
       if (d.left < holds(d.k)) { d.regrow = (d.regrow || 0) + dt; if (d.regrow > regrows(d.k)) { d.regrow = 0; d.left++; } }
       d.busy = near && d.left > 0 && !G.beasts.some(b => dist(b, d) < 80);
       const numb = !grown.some(n => !n.cold && dist(n, d) < reachOf(n)), reaped = grown.some(n => n.job === 'harvest' && !n.off && dist(n, d) < reachOf(n));
@@ -576,7 +603,7 @@ var Sim = (() => {
         if (boss && !bossHits.has(boss)) bossHits.set(boss, new Set(armed.map(m => [m, dist(m, boss)]).filter(([m, d]) => d < reachT(m) && !(m.ice > 0) && !(m.cold && G.volley % 2)).sort((a, b) => a[1] - b[1]).slice(0, BOSS.points).map(([m]) => m)));
         if (n.ice > 0 || (n.cold && G.volley % 2) || (G.volley + n.id) % gun.every) return;
         const R = reachT(n), many = gun.splash || gun.pierce ? 1 : shots + (n.post ? 1 : 0);
-        const t = G.beasts.filter(b => !b.gone && !b.under && dist(n, b) < R && (!BEASTS[b.k].boss || bossHits.get(b).has(n))).sort((a, b) => dist(n, a) - dist(n, b)).slice(0, many);
+        const t = G.beasts.filter(b => !b.gone && !b.under && b.lit !== false && dist(n, b) < R && (!BEASTS[b.k].boss || bossHits.get(b).has(n))).sort((a, b) => dist(n, a) - dist(n, b)).slice(0, many);
         for (const b of t) {
           G.fx.push({ k: 'thorn', x: n.x, y: n.y, x2: b.x, y2: b.y, t: gun.pierce ? 0.3 : 0.18 });
           if (gun.splash) { G.fx.push({ k: 'bloom', x: b.x, y: b.y, r: gun.splash, t: 0.4 }); G.beasts.filter(o => !o.gone && !o.under && !BEASTS[o.k].boss && o !== b && dist(o, b) < gun.splash).forEach(o => strike(G, n, o, gun, dmg * gun.dmg)); }
@@ -701,6 +728,6 @@ var Sim = (() => {
 
   const reach = (G, n) => thornRange(G, n.id) + Siege.gunOf(n).range; // 3D version only: how far a tower or your trunk strikes, to draw it
   const flowOf = d => (d.tapped ? 0.9 : 0); // 3D version only: what one spring gives a second; wells in the Parched Basin differ (basin.js)
-  return { STORIES, flowOf, thornDamage, vigor, own, force, joined, grown3, reach, Siege, setJob, hooks, guard, gain, hurt, W, H, CELL, TRUNK, TYPES, GATES, EVOLVE_COST, CHANGE_COST, BOON_MAX, boon, canAfford, evolve, changeType, takeBoon, evolveDue, evolveReady, nodeMax, team, ZONES, CHOICES, NEEDED, stateOf, wonIn, taken, opened, HOMES, HOME_COST, SHAPES, PAIR, upgrade, travel, conquered, homeStrength, build, settle, BEASTS, RES, SKILLS, ALLIES, TREE_PATHS, TREE_STEPS, ALLY_STEPS, POWERS, dist, fresh, step, sprout, tip, cast, learn, feedAlly, feedTree, powers, aims, radius, cooldown, maxHp, nodeHp, segMax, sapMax, sapRate, cost, thornRange, xpNeed, pierce, BOSS, ELEMENTS, isSeen, allyStage, allyName, allyMax, allySlots, learnable, allLearned, canBuild };
+  return { reveal, STORIES, flowOf, thornDamage, vigor, own, force, joined, grown3, reach, Siege, setJob, hooks, guard, gain, hurt, W, H, CELL, TRUNK, TYPES, GATES, EVOLVE_COST, CHANGE_COST, BOON_MAX, boon, canAfford, evolve, changeType, takeBoon, evolveDue, evolveReady, nodeMax, team, ZONES, CHOICES, NEEDED, stateOf, wonIn, taken, opened, HOMES, HOME_COST, SHAPES, PAIR, upgrade, travel, conquered, homeStrength, build, settle, BEASTS, RES, SKILLS, ALLIES, TREE_PATHS, TREE_STEPS, ALLY_STEPS, POWERS, dist, fresh, step, sprout, tip, cast, learn, feedAlly, feedTree, powers, aims, radius, cooldown, maxHp, nodeHp, segMax, sapMax, sapRate, cost, thornRange, xpNeed, pierce, BOSS, ELEMENTS, isSeen, allyStage, allyName, allyMax, allySlots, learnable, allLearned, canBuild };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

@@ -6,7 +6,7 @@ import { wx, wz, mx, my, ground } from './look.js';
 import { V, curve } from './shapes.js';
 
 const LANDS = 3, RING = 2.65, SEAT = 2.95, CLEAR = 2.55; // a root this near has landed; the ring; the tower on it; how far other roots keep away
-const TINT = { amber: '#ff9a1e', honey: '#ffd45a', ember: '#ff5a18', tide: '#30f0d8', frost: '#c8ecff', storm: '#a868ff', sap: '#5fdcff' };
+const TINT = { amber: '#ff9a1e', honey: '#ffd45a', ember: '#ff5a18', tide: '#30f0d8', frost: '#c8ecff', storm: '#a868ff', sap: '#5fdcff', lamp: '#ff9ae8' };
 const BUSH = ['#7fc23a', '#a8dc4a', '#4f9a35', '#d0ee6a'];
 
 let seats = new WeakMap(), owners = new Map(), origins = new Map();
@@ -73,4 +73,4 @@ export const tint = k => new THREE.Color(TINT[k] || '#8ff6ff');
 // swelling that travels from the resource to the ring, and light in the resource's own color. uDrink.w: 1 gathering, less when idle, near 0 when empty
 export const SWALLOW = 'if(aW.z>.5) p+=n*.075*uDrink.w*pow(.5+.5*sin((aW.z-1.)*9.+uT*3.4),4.);';
 export const GLOW = 'if(vA.z>.5){ float f=pow(.5+.5*sin((vA.z-1.)*9.+uT*3.4),4.); alb=mix(alb,uDrink.rgb*.7,.25+.55*uDrink.w); em+=uDrink.rgb*(.06+uDrink.w*(.3+1.1*f)); }';
-export const drink = d => d.k === 'sap' ? 1 : d.left < 1 ? 0 : d.busy ? 1 : 0.35;
+export const drink = d => d.k === 'sap' ? 1 : d.k === 'lamp' ? (d.out > 0 ? 0 : 0.6) : d.left < 1 ? 0 : d.busy ? 1 : 0.35;

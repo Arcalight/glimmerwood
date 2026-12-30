@@ -8,6 +8,7 @@ import { Geo, V, curve, rand, reseed, heroTree, forestTree, old } from './shapes
 import { LITTER } from './growth.js';
 import { GROUND } from './wilds.js';
 import { SOIL as DRY, skyline, underfoot as roots, well, water } from './basin.js';
+import { SOIL as DEEP, skyline as cavern, underfoot as caps, lantern, flame } from './under.js';
 
 const LIGHT = { none: [0.1, 0.95, 1], ember: [1, 0.5, 0.12], tide: [0.12, 0.6, 1.15] };
 const flora = () => paint({ world: SWAY, leafy: true, vlit: true, side: THREE.DoubleSide, surf: 'rimK=.35;' });
@@ -17,6 +18,7 @@ const at = (o, x, z, y = 0) => { o.position.set(x, ground(x, z) + y, z); return 
 // What the soil of each place adds on top of its colours: wind-packed snow, standing water, or slate split by old lightning.
 const SOIL = {
   basin: DRY,
+  under: DEEP,
   glimmer: LITTER,
   rime: `float drift=smoothstep(.42,.6,fbm(vW.xz*vec2(.1,.24)+3.)); alb=mix(alb,vec3(.27,.4,.54),drift*.75); em+=vec3(.5,.8,1.)*step(.986,hash(floor(vW.xz*7.)))*(.5+.5*sin(uT*1.7+hash(floor(vW.xz*7.))*900.))*.5*drift;
     float ice=smoothstep(.6,.66,noise(vW.xz*.1+21.)); float crack=smoothstep(.05,.0,abs(noise(vW.xz*.55)-.5)); alb=mix(alb,vec3(.03,.1,.19)+crack*vec3(.05,.1,.14),ice); rimK=ice*1.5; ${GROUND.rime}`,
@@ -97,10 +99,10 @@ export class World {
     for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = rand(150, 235), h = rand(14, 40); far.ball(V(Math.cos(a) * r, -6, Math.sin(a) * r), [rand(35, 60), zone === 'mire' ? h * 0.5 : h, rand(30, 50)], { seg: 14, col: L.far[0], bump: 0.14 });
       const x = Math.cos(a + 0.14) * r, z = Math.sin(a + 0.14) * r; // peaks of ice, drowned giants, or leaning horns of rock
       if (zone === 'rime') far.tube([V(x, -8, z), V(x + rand(-4, 4), h * 1.2, z), V(x + rand(-8, 8), h * 2.3, z)], [rand(20, 32), 11, 0.3], { seg: 6, col: L.far[0], col2: L.far[2], bump: 0.12 });
-      if (zone === 'basin') skyline(far, x, z, h, i, L, { curve, rand });
+      if (zone === 'basin') skyline(far, x, z, h, i, L, { curve, rand }); if (zone === 'under') cavern(far, x, z, h, i, L, { curve, rand });
       if (zone === 'crag') { const t = rand(-22, 22); far.tube(curve([V(x, -8, z), V(x + t * 0.2, h, z), V(x + t, h * 2.6, z)], 6), [rand(12, 20), 9, 0.4], { seg: 6, col: L.far[0], col2: L.far[1], bump: 0.2 }); }
       if (zone === 'mire') { far.tube(curve([V(x, -4, z), V(x + 3, h * 1.1, z), V(x - 2, h * 2, z)], 7), u => 7 * (1 - 0.55 * u) + 9 * (1 - u) ** 6, { seg: 8, col: L.far[0], col2: L.far[1], ridge: 0.15 }); far.ball(V(x, h * 2.1, z), [rand(20, 34), rand(5, 8), rand(20, 30)], { seg: 10, col: L.far[2], bump: 0.2 }); for (let j = 0; j < 4; j++) { const b = j * 1.6 + i, X = x + Math.cos(b) * 17, Z = z + Math.sin(b) * 17; far.tube([V(X, h * 2, Z), V(X, h * 2 - rand(14, 24), Z)], [1.1, 0.1], { seg: 4, col: L.far[1] }); } } }
-    if (zone !== 'mire' && zone !== 'basin') for (const [x, y, z, s] of [[-105, 34, -150, 1.4], [70, 44, -190, 1.8], [120, 26, -110, 1], [-60, 52, -215, 1.2], [-140, 40, -60, 1.1], [90, 40, 170, 1.5], [-110, 30, 140, 1.3], [165, 48, 40, 1.2]]) {
+    if (zone !== 'mire' && zone !== 'basin' && zone !== 'under') for (const [x, y, z, s] of [[-105, 34, -150, 1.4], [70, 44, -190, 1.8], [120, 26, -110, 1], [-60, 52, -215, 1.2], [-140, 40, -60, 1.1], [90, 40, 170, 1.5], [-110, 30, 140, 1.3], [165, 48, 40, 1.2]]) {
       far.ball(V(x, y, z), [15 * s, 2.2 * s, 10 * s], { seg: 12, col: L.far[1], bump: 0.15 }); far.tube([V(x, y, z), V(x + s, y - 5 * s, z), V(x - s, y - 13 * s, z)], [12 * s, 7 * s, 0.3], { seg: 9, col: L.far[1], bump: 0.2 });
       for (let i = 0; i < 6; i++) { const p = V(x + rand(-9, 9) * s, y + 4 * s, z + rand(-4, 4) * s); far.ball(p, rand(1.4, 2.8) * s, { seg: 7, col: L.far[2], bump: 0.2 }); }
       far.tube([V(x + 4 * s, y - 1, z + 8 * s), V(x + 4 * s, y - 32 * s, z + 8 * s)], [0.5 * s, 0.9 * s], { seg: 5, col: L.far[3], glow: 0.22 });
@@ -207,10 +209,10 @@ export class World {
   // ---------- deposits, dens and finds ----------
   thing(o, scale, on) {
     let m = this.things.get(o); if (!on) { if (m) m.visible = false; return; }
-    if (!m) { const dry = o.k === 'sap' && Sim.ZONES[this.G.zone].wells; m = at(new THREE.Mesh(dry ? once('well', () => { const g = new Geo(); reseed(217); return well(g, rand); }) : treasure(o), solid), wx(o.x), wz(o.y)); if (dry) m.add(new THREE.Mesh(once('water', () => water(new Geo())), solid)); m.rotation.y = (o.x * 7 + o.y) % 6; m.scale.setScalar(0.01); this.things.set(o, m); this.scene.add(m); }
+    if (!m) { const dry = o.k === 'sap' && Sim.ZONES[this.G.zone].wells; m = at(new THREE.Mesh(dry ? once('well', () => { const g = new Geo(); reseed(217); return well(g, rand); }) : treasure(o), solid), wx(o.x), wz(o.y)); if (dry) m.add(new THREE.Mesh(once('water', () => water(new Geo())), solid)); if (o.k === 'lamp') { const f = new THREE.Mesh(once('flame', () => flame(new Geo(), curve)), solid); f.position.set(0.62, 2.18, 0); f.scale.setScalar(0.3); m.add(f); } m.rotation.y = (o.x * 7 + o.y) % 6; m.scale.setScalar(0.01); this.things.set(o, m); this.scene.add(m); }
     m.visible = true; m.scale.setScalar(m.scale.x + (scale - m.scale.x) * 0.08);
     // the water in a well sinks as you drink, and is gone while it rests
-    const w = m.children[0]; if (w) { const u = o.dry ? 0.04 + 0.2 * (o.water || 0) / 100 : 0.3 + 0.7 * (o.water ?? 100) / 100, s = w.scale.x + (u ** 0.6 - w.scale.x) * 0.05; w.scale.set(s, 1, s); w.position.y = 0.02 + 0.34 * s * s; }
+    const w = m.children[0]; if (w && o.k === 'lamp') { w.scale.setScalar(w.scale.x + ((Sim.Under.awake(o) ? 1 : 0.3) - w.scale.x) * 0.06); w.position.y = 2.45 - 0.29 * w.scale.x; } else if (w) { const u = o.dry ? 0.04 + 0.2 * (o.water || 0) / 100 : 0.3 + 0.7 * (o.water ?? 100) / 100, s = w.scale.x + (u ** 0.6 - w.scale.x) * 0.05; w.scale.set(s, 1, s); w.position.y = 0.02 + 0.34 * s * s; }
   }
 
   // small roots close around a deposit in reach, and let go if you lose that branch. One a root ends on has the big ring instead (landing.js)
@@ -226,7 +228,7 @@ export class World {
     for (const [id, b] of this.branches) if (!live.has(id)) { this.fell(b); this.branches.delete(id); }
     const wood = G.nodes.map(n => n.id).join() + '/' + G.deposits.length; if (wood !== this.wood) { this.wood = wood; this.ways = plan(G); }
     for (const n of G.nodes) if (n.id) this.branch(G, n, dt);
-    for (const d of G.deposits) { this.thing(d, d.k === 'sap' ? 1.15 : 0.55 + 0.85 * d.left / (d.k === 'honey' ? 4 : 8), d.found); this.claim(d); }
+    for (const d of G.deposits) { this.thing(d, d.k === 'sap' ? 1.15 : d.k === 'lamp' ? 1.3 : 0.55 + 0.85 * d.left / (d.k === 'honey' ? 4 : 8), d.found); this.claim(d); }
     for (const l of G.lairs) this.thing(l, l.dead ? 0.35 : 1, l.found);
     for (const f of G.finds) this.thing(f, 1, f.found && !f.done && f.k !== 'boss');
   }
@@ -240,7 +242,7 @@ const claimed = () => { // five roots curling in, tipped with green light
 };
 // small things underfoot, never bright enough to be taken for something to gather
 function underfoot(zone) {
-  const g = new Geo(); if (zone === 'basin') return roots(g, curve);
+  const g = new Geo(); if (zone === 'basin') return roots(g, curve); if (zone === 'under') return caps(g);
   if (zone === 'rime') { for (const [x, z, h, t] of [[0, 0, 0.75, 0.1], [0.16, 0.1, 0.5, 0.5], [-0.14, 0.06, 0.42, -0.45]]) g.crystal(V(x, -0.08, z), V(t, 1, t * 0.6), h, 0.08, { col: '#2f5a80', sides: 4 }); }
   else if (zone === 'mire') { for (const [x, z, h] of [[0, 0, 1.15], [0.12, 0.08, 0.85], [-0.1, 0.1, 0.95]]) { g.tube([V(x, -0.1, z), V(x * 1.5, h, z)], [0.022, 0.014], { seg: 4, col: '#2c4a20' }); g.tube([V(x * 1.5, h - 0.05, z), V(x * 1.52, h + 0.24, z)], [0.05, 0.045], { seg: 5, col: '#4a3218' }); } }
   else if (zone === 'crag') { for (let i = 0; i < 5; i++) { const a = i * 1.257; g.tube(curve([V(0, -0.05, 0), V(Math.cos(a) * 0.16, 0.26, Math.sin(a) * 0.16), V(Math.cos(a) * 0.38, 0.34 + (i % 2) * 0.16, Math.sin(a) * 0.38)], 3), [0.03, 0.02, 0.003], { seg: 4, col: '#3a2620', col2: '#7a5a34' }); } }
@@ -251,7 +253,7 @@ const made = {}, once = (k, f) => made[k] || (made[k] = f().build());
 function treasure(o) {
   const k = o.max ? 'den' : o.k;
   return once(k, () => {
-    const g = new Geo(); reseed(k.length * 131 + 5); const ring = { amber: '#ffa52e', honey: '#ffe27a', ember: '#ff5a18', tide: '#30f0d8', frost: '#c8ecff', storm: '#b070ff', sap: '#7ff4ff', den: '#ff2a18' }[k];
+    const g = new Geo(); reseed(k.length * 131 + 5); const ring = { amber: '#ffa52e', honey: '#ffe27a', ember: '#ff5a18', tide: '#30f0d8', frost: '#c8ecff', storm: '#b070ff', sap: '#7ff4ff', lamp: '#ff9ae8', den: '#ff2a18' }[k];
     if (ring) { const r = k === 'den' ? 2.7 : 1.55, pts = []; for (let i = 0; i <= 28; i++) pts.push(V(Math.cos(i / 28 * 6.283) * r, 0.16, Math.sin(i / 28 * 6.283) * r)); g.tube(pts, () => 0.06, { seg: 4, col: ring, glow: 0.7 }); }
     if (k === 'amber') for (let i = 0; i < 6; i++) g.ball(V(rand(-0.6, 0.6), rand(0.15, 0.4), rand(-0.6, 0.6)), [rand(0.2, 0.42), rand(0.3, 0.75), rand(0.2, 0.42)], { seg: 9, col: '#ff8a10', col2: '#ffd070', glow: 0.32, bump: 0.12 });
     else if (k === 'honey') { g.tube(curve([V(-0.7, -0.2, 0), V(-0.6, 1.5, 0), V(0.1, 2.2, 0), V(0.5, 1.9, 0)], 9), [0.2, 0.14, 0.09, 0.05], { seg: 6, col: '#33233f' }); for (let i = 0; i < 5; i++) g.ball(V(0.4, 1.75 - i * 0.24, 0), [0.24 + 0.2 * Math.sin((i + 1) * 0.6), 0.16, 0.24 + 0.2 * Math.sin((i + 1) * 0.6)], { seg: 6, col: '#c97a10', col2: '#ffd45a', glow: 0.28 }); }
@@ -259,6 +261,7 @@ function treasure(o) {
     // frost: a fan of thin white blades, a star from above. storm: forked spires with sparks caught between them
     else if (k === 'frost') { for (let i = 0; i < 6; i++) { const a = i * 1.047, c = Math.cos(a), s = Math.sin(a); g.crystal(V(c * 0.2, 0, s * 0.2), V(c, 0.75, s), 1.45, 0.13, { col: i % 2 ? '#a8dcff' : '#e8f8ff', glow: 0.34, sides: 4 }); g.crystal(V(c * 0.65, 0.45, s * 0.65), V(c - s * 0.9, 0.5, s + c * 0.9), 0.55, 0.08, { col: '#e8f8ff', glow: 0.4, sides: 4 }); } g.crystal(V(0, -0.1, 0), V(0, 1, 0), 2.2, 0.17, { col: '#f4fcff', glow: 0.42, sides: 6 }); }
     else if (k === 'storm') { for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3, c = Math.cos(a), s = Math.sin(a), h = i % 2 ? 1.5 : 2.1; g.tube([V(c * 0.45, -0.1, s * 0.45), V(c * 0.75, h * 0.38, s * 0.75), V(c * 0.42, h * 0.55, s * 0.42), V(c * 0.72, h, s * 0.72)], [0.17, 0.15, 0.12, 0.005], { seg: 4, col: '#5a20d0', col2: '#b880ff', glow: 0.3 }); } for (let i = 0; i < 4; i++) g.ball(V(Math.cos(i * 1.6) * 0.18, 0.7 + i * 0.38, Math.sin(i * 1.6) * 0.18), 0.08, { seg: 6, col: '#e0b8ff', glow: 0.9 }); }
+    else if (k === 'lamp') lantern(g, curve);
     else if (k === 'sap') { g.ball(V(0, 0.02, 0), [1.15, 0.1, 1.15], { seg: 18, col: '#2f9fd0', glow: 0.4 }); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; g.ball(V(Math.cos(a) * 1.25, 0.05, Math.sin(a) * 1.25), rand(0.2, 0.36), { seg: 7, col: '#1b1c33', col2: '#3a3866', bump: 0.25 }); } }
     else if (k === 'den') {
       g.ball(V(0, 0, 0), [2, 1.5, 1.8], { seg: 14, col: '#120c1e', col2: '#3a2238', bump: 0.22 }); g.ball(V(0, 0.45, 1.4), [0.85, 0.75, 0.5], { seg: 10, col: '#ff3018', glow: 0.45 });
@@ -269,7 +272,7 @@ function treasure(o) {
   });
 }
 // make the models before they are needed, so nothing stutters when one first appears
-export const warm = () => [...Object.keys(Defense.JOBS), 'bud', 'collar'].map(j => () => tower(j)).concat(['amber', 'honey', 'ember', 'tide', 'frost', 'storm', 'sap', 'stone', 'hop'].map(k => () => treasure({ k })), () => treasure({ max: 1 }));
+export const warm = () => [...Object.keys(Defense.JOBS), 'bud', 'collar'].map(j => () => tower(j)).concat(['amber', 'honey', 'ember', 'tide', 'frost', 'storm', 'sap', 'lamp', 'stone', 'hop'].map(k => () => treasure({ k })), () => treasure({ max: 1 }));
 // on a ring, a thorn patch leaves out the spikes that would stand in the resource; its own +x then points away from it
 function tower(job, land) {
   const half = !!land && job === 'thorn';

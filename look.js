@@ -18,7 +18,7 @@ seenTex.magFilter = seenTex.minFilter = THREE.LinearFilter; seenTex.unpackAlignm
 const v3s = n => ({ value: Array.from({ length: n }, () => new THREE.Vector3()) });
 export const U = {
   // the colours of the place you are in (places.js). uPlace: how much of it is ice, mire and storm
-  uAmb: v3s(2), uMist: v3s(2), uSky: v3s(4), uCloud: v3s(3), uFog: v3s(2), uMoonC: v3s(1), uDisc: v3s(1), uRimC: v3s(1), uTint: v3s(1), uPlace: { value: new THREE.Vector3() }, uHill: { value: 1 }, uFlash: { value: 0 },
+  uAmb: v3s(2), uMist: v3s(2), uSky: v3s(4), uCloud: v3s(3), uFog: v3s(2), uMoonC: v3s(1), uDisc: v3s(1), uRimC: v3s(1), uTint: v3s(1), uPlace: { value: new THREE.Vector3() }, uHill: { value: 1 }, uCave: { value: 0 }, uFlash: { value: 0 },
   uT: { value: 0 }, uSeen: { value: seenTex }, uFocus: { value: new THREE.Vector3() },
   uL: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uLC: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector3()) },
   uTree: { value: new THREE.Vector4(0, 4, 0, 1) }, uTreeCol: { value: new THREE.Vector3(0.1, 0.95, 1) },
@@ -28,17 +28,23 @@ export const U = {
 const PARTS = { uAmb: 'amb', uMist: 'mist', uSky: 'sky', uCloud: 'cloud', uFog: 'fog', uMoonC: 'moon', uDisc: 'disc', uRimC: 'rim', uTint: 'tint' }, KIND = { glimmer: [0, 0, 0], rime: [1, 0, 0], mire: [0, 1, 0], crag: [0, 0, 1], basin: [0, 0, 1] };
 export function tintTo(id, k = 1) {
   const P = PLACES[id], go = (v, c) => { v.x += (c[0] - v.x) * k; v.y += (c[1] - v.y) * k; v.z += (c[2] - v.z) * k; };
-  for (const u in PARTS) { const c = P[PARTS[u]]; U[u].value.forEach((v, i) => go(v, U[u].value.length > 1 ? c[i] : c)); } go(U.uPlace.value, KIND[id] || KIND.glimmer);
+  for (const u in PARTS) { const c = P[PARTS[u]]; U[u].value.forEach((v, i) => go(v, U[u].value.length > 1 ? c[i] : c)); } go(U.uPlace.value, KIND[id] || KIND.glimmer); U.uCave.value += ((id === 'under' ? 1 : 0) - U.uCave.value) * k;
 }
 export function settle(id) { hill = U.uHill.value = PLACES[id].hill; tintTo(id); }
 // darkness lifts slowly where your branches have reached
 const seenNow = new Float32Array(COLS * ROWS);
+// In the Underdark Garden, ground you have found stays dim until your light falls on it (rules/under.js). lit.n goes up when the light moves
+export const lit = { map: new Uint8Array(COLS * ROWS), n: 0, on: false }; const DIM = 112, held = new Uint8Array(COLS * ROWS); let litT = 0;
+export function relight(G) {
+  lit.on = !!Sim.ZONES[G.zone].dark; litT = 0.12; if (!lit.on) return; held.set(lit.map); Sim.Under.chart(G, lit.map); if (held.some((v, i) => v !== lit.map[i])) lit.n++;
+}
+const shown = (G, i) => (G.seen[i] ? (lit.on && !lit.map[i] ? DIM : 255) : 0);
 export function updateSeen(G, dt) {
-  const d = seenTex.image.data; let moved = false;
-  for (let i = 0; i < d.length; i++) { const to = G.seen[i] ? 255 : 0; if (Math.abs(seenNow[i] - to) < 0.5) continue; seenNow[i] += (to - seenNow[i]) * Math.min(1, dt * 2.2); d[i] = seenNow[i]; moved = true; }
+  const d = seenTex.image.data; let moved = false; if ((litT -= dt) <= 0) relight(G);
+  for (let i = 0; i < d.length; i++) { const to = shown(G, i); if (Math.abs(seenNow[i] - to) < 0.5) continue; seenNow[i] += (to - seenNow[i]) * Math.min(1, dt * 2.2); d[i] = seenNow[i]; moved = true; }
   if (moved) seenTex.needsUpdate = true;
 }
-export function snapSeen(G) { for (let i = 0; i < seenNow.length; i++) seenTex.image.data[i] = seenNow[i] = G.seen[i] ? 255 : 0; seenTex.needsUpdate = true; }
+export function snapSeen(G) { relight(G); for (let i = 0; i < seenNow.length; i++) seenTex.image.data[i] = seenNow[i] = shown(G, i); seenTex.needsUpdate = true; }
 
 export const COMMON = /* glsl */`
 uniform float uT; uniform sampler2D uSeen; uniform vec3 uFocus, uMoon, uTreeCol; uniform vec4 uTree;
@@ -120,7 +126,7 @@ export function sky() {
     side: THREE.BackSide, depthWrite: false, uniforms: U,
     vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
     fragmentShader: COMMON + /* glsl */`
-varying vec3 vD; uniform vec3 uSky[4], uCloud[3], uDisc[1], uPlace;
+varying vec3 vD; uniform vec3 uSky[4], uCloud[3], uDisc[1], uPlace; uniform float uCave;
 void main(){
   vec3 d=normalize(vD); float h=max(d.y,0.);
   vec3 c=mix(uSky[0],uSky[1],smoothstep(0.,.17,h));
@@ -137,7 +143,11 @@ void main(){
   float mo=dot(d,normalize(vec3(.55,.27,-.8))); // the moon, with a soft halo
   c+=uDisc[0]*(smoothstep(.9966,.9972,mo)*2.2+pow(max(mo,0.),220.)*.8+pow(max(mo,0.),22.)*.22);
   vec2 s=d.xz/(d.y+.35)*46.; float st=hash(floor(s)); vec2 f=fract(s)-.5;
-  c+=vec3(.75,.85,1.)*step(.965,st)*smoothstep(.16,.02,length(f))*smoothstep(.15,.45,h)*(.6+.4*sin(uT*2.+st*90.))*1.6;
+  c+=vec3(.75,.85,1.)*step(.965,st)*smoothstep(.16,.02,length(f))*smoothstep(.15,.45,h)*(.6+.4*sin(uT*2.+st*90.))*1.6*(1.-uCave);
+  // a roof of stone instead of a sky, with glow-worms gathered along its seams
+  if(uCave>.02){ vec2 r=d.xz/(d.y+.3)*3.; float rock=fbm(r*1.6), seam=smoothstep(.09,.0,abs(noise(r*.9+rock*1.5)-.5)); vec3 roof=mix(uSky[2],uSky[1],smoothstep(.3,.75,rock))*(1.-.45*seam);
+    vec2 g=r*16.; float id=hash(floor(g)); vec2 at=fract(g)-.5+.5*(vec2(hash(floor(g)+3.),hash(floor(g)+7.))-.5); float worm=step(.55,id)*smoothstep(.13,.02,length(at))*smoothstep(.16,.03,abs(noise(r*.9+rock*1.5)-.5));
+    c=mix(c,roof+vec3(.35,.95,.9)*worm*(.55+.45*sin(uT*.7+id*80.))*.9,uCave*smoothstep(.05,.2,h)); }
   c=mix(mistCol(170.)*1.05,c,smoothstep(-.02,.09,d.y));
   gl_FragColor=vec4(c,1.);
 }` }));

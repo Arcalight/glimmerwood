@@ -50,7 +50,7 @@
   }
   const COMPASS = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
   const bearing = o => COMPASS[(Math.round(Math.atan2(o.y - TRUNK.y, o.x - TRUNK.x) / (Math.PI / 4)) + 8) % 8];
-  const what = o => o.k === 'sap' ? 'a sap spring' : o.k === 'stone' ? 'a standing stone' : RES[o.k] ? RES[o.k].toLowerCase() + (PAIR(o.k) >= 0 ? 's' : '') : 'a creature’s nest';
+  const what = o => o.k === 'sap' ? 'a sap spring' : o.k === 'lamp' ? 'a lantern cap' : o.k === 'stone' ? 'a standing stone' : RES[o.k] ? RES[o.k].toLowerCase() + (PAIR(o.k) >= 0 ? 's' : '') : 'a creature’s nest';
   function lightUp(G, o) {
     const cols = Math.ceil(W / CELL);
     for (let cy = Math.floor((o.y - 90) / CELL); cy <= (o.y + 90) / CELL; cy++) for (let cx = Math.floor((o.x - 90) / CELL); cx <= (o.x + 90) / CELL; cx++) {

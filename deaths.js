@@ -144,6 +144,37 @@ export const DEATHS = {
     }
   },
 
+  // The Blind Queen stops, and lifts her star to listen. She beats on the ground with both hands, twice, the way moles call each
+  // other. She waits. From far off something small knocks back, and she lies down with her chin on her hands to hear it better
+  queen: {
+    time: { light: 6.7, gone: 8.9, fly: 7.9, land: 10, end: 11.2 }, words: 6.2, heart: [0, 1.4, 0.4, 3.6], edge: [1, 0.55, 0.85], lamp: 'head', away: [[0, 21], [2.6, 18], [4.6, 15], [6.6, 16]],
+    bones: [['body', null, [0, 1.2, -0.7], 0.05], ['chest', 'body', [0, 1.35, 0.1], 0.2], ['head', 'chest', [0, 1.4, 1.15], 0.4], ['star', 'head', [0, 1.1, 2.45], 0.6], ['tail', 'body', [0, 0.95, -2.1], 0.6]],
+    legs: { FL: { on: 'chest', hip: [0.95, 1.1, 0.9], knee: [1.5, 0.95, 1.15], foot: [1.75, 0.35, 1.65], pole: [0.8, 0.6, 0] }, FR: { on: 'chest', hip: [-0.95, 1.1, 0.9], knee: [-1.5, 0.95, 1.15], foot: [-1.75, 0.35, 1.65], pole: [-0.8, 0.6, 0] }, BL: { on: 'body', hip: [0.78, 0.75, -1.35], knee: [0.9, 0.42, -1.5], foot: [0.85, 0.05, -1.3], bend: -1 }, BR: { on: 'body', hip: [-0.78, 0.75, -1.35], knee: [-0.9, 0.42, -1.5], foot: [-0.85, 0.05, -1.3], bend: -1 } },
+    bind(p) {
+      if (p.leg > 0) return leg(corner(p), p.z > 0 ? 'chest' : 'body', p.leg / (p.z > 0 ? 1.1 : 0.75), 0.45); if (p.tail > 0) return [['tail', p.tail], ['body', 1 - p.tail]];
+      if (p.head > 0.5) return p.z > 2.56 ? [['star', 1]] : two(1, 1.5, p.z, 'chest', 'head'); return two(-0.5, 0.4, p.z, 'body', 'chest');
+    },
+    turn: {
+      body: [[0.7, -0.1, 0, 0, 'out'], [1.5, -0.3, 0, 0.03, 'out'], [1.85, 0.06, 0, 0, 'in'], [2.3, -0.24, 0, -0.03, 'out'], [2.62, 0.06, 0, 0, 'in'], [3.2, 0, 0, 0], [5, 0.03, 0, 0.04], [5.8, 0.02, 0.05, 0.1, 'io']],
+      chest: [[0.7, -0.14, 0, 0, 'out'], [1.5, -0.3, 0, 0, 'out'], [1.85, 0.16, 0, 0, 'in'], [2.3, -0.26, 0, 0, 'out'], [2.62, 0.16, 0, 0, 'in'], [3.3, 0, 0, 0], [5.6, 0.14, 0.05, 0]],
+      head: [[0.6, -0.5, 0, 0, 'out'], [0.95, -0.45, 0.35, 0.1], [1.4, -0.35, 0, 0], [1.85, 0.3, 0, 0, 'in'], [2.3, -0.25, 0, 0], [2.62, 0.3, 0, 0, 'in'], [3.2, -0.2, -0.45, -0.15], [4, -0.25, -0.4, -0.2], [4.3, -0.55, 0.3, 0.15, 'out'], [4.9, -0.45, 0.35, 0.2], [6, 0.14, 0.12, 0.12, 'io']],
+      star: [[0.6, -0.3, 0, 0, 'out'], [1.8, 0.2, 0, 0], [3.2, -0.3, 0, 0], [3.4, -0.15, 0.2, 0], [3.6, -0.3, -0.2, 0], [4.25, -0.5, 0, 0, 'out'], [4.6, -0.35, 0.25, 0], [4.9, -0.5, -0.15, 0], [6, 0, 0, 0]], tail: [[1.5, 0.4, 0, 0], [1.9, -0.2, 0, 0], [4.3, 0.3, 0.3, 0], [4.7, 0.2, -0.3, 0], [6, 0, 0.2, 0]]
+    },
+    pos: [[0.7, 0, 0.1, -0.1, 'out'], [1.5, 0, 0.28, -0.2, 'out'], [1.85, 0, -0.1, 0.05, 'in'], [2.3, 0, 0.22, -0.15, 'out'], [2.62, 0, -0.1, 0.05, 'in'], [3.2, 0, 0, 0], [5, 0, -0.08, 0], [6, 0, -0.55, 0.1, 'io']],
+    feet: {
+      FL: [[0.9, 0, 0, 0], [1.5, -0.2, 1.7, 0.1, 'out'], [1.82, 0, -0.1, 0.3, 'in'], [2.3, -0.2, 1.4, 0.15, 'out'], [2.6, 0, -0.1, 0.35, 'in'], [5, 0, -0.1, 0.35], [6, -0.95, -0.15, 1.0, 'io']], FR: [[0.9, 0, 0, 0], [1.5, 0.2, 1.7, 0.1, 'out'], [1.82, 0, -0.1, 0.3, 'in'], [2.3, 0.2, 1.4, 0.15, 'out'], [2.6, 0, -0.1, 0.35, 'in'], [5.1, 0, -0.1, 0.35], [6.1, 0.95, -0.15, 0.9, 'io']],
+      BL: [[5, 0, 0, 0], [5.9, 0.35, 0, 0.1, 'io']], BR: [[5, 0, 0, 0], [5.9, -0.3, 0, 0.15, 'io']]
+    },
+    life: [[2.7, 1], [6, 0]], gone: [[6.8, 0], [8.9, 1]], glow: { all: [[4.2, 1], [5, 1.4], [6.6, 1]], star: [[0.4, 1], [0.8, 2], [1.8, 1], [3.2, 1.3], [4.3, 2.6], [5.4, 1.2], [6.6, 0.2]], head: [[4.2, 1], [4.8, 2.2], [6.4, 1.6], [7.6, 2.4]] }, shine: [[0, 1], [0.8, 1.4], [2.8, 0.7], [4.3, 1.5], [5.4, 1], [6.8, 0.8], [8.8, 0]],
+    play(f) {
+      const earth = [0.34, 0.24, 0.4], pink = [1, 0.55, 0.88]; if (f.at(0.1)) f.sound('breath', 0.8); if (f.at(1.1)) f.sound('creak', 0.6);
+      for (const [s, k] of [[1.83, 1], [2.61, 0.85]]) if (f.at(s)) { f.thud('FL2', k, null, earth); f.spark(f.body.where('FR2'), 26, earth, { speed: 5, up: 4, size: 0.4, life: 1 }); const p = f.body.where('chest'); f.wave(p, 18, pink, 0.9, 2); }
+      // the answer: three small knocks, each a ring from somewhere out in the dark
+      for (const [s, a] of [[4.15, 0.4], [4.45, 0.6], [4.75, 0.5]]) if (f.at(s)) { f.sound('knee', 0.35); const p = f.body.where('chest').clone(), b = f.yaw + 2.4 + a; p.x += Math.sin(b) * 13; p.z += Math.cos(b) * 13; p.y = f.ground(p.x, p.z) + 0.2; f.wave(p, 5, [0.6, 0.95, 1], 0.9, 1.2); f.spark(p, 6, [0.6, 0.95, 1], { speed: 1, up: 1.6, size: 0.14, life: 1.2 }); }
+      if (f.at(5.95)) { f.thud('chest', 0.3, null, earth); f.sound('breath', 0.5); } if (f.during(6, 8.6) && f.often(24)) f.spark(f.body.where(Math.random() < 0.5 ? 'head' : 'body'), 2, pink, { speed: 0.8, up: 2.2, size: 0.15, life: 2 });
+    }
+  },
+
   // The Storm Roc throws its wings wide, climbs once more, and its lightning goes out. It falls, ploughs the ground, and its wings fold last
   roc: {
     time: { light: 5.2, gone: 7.2, fly: 6.3, land: 8.4, end: 9.6 }, heart: [0, 1.9, 0.2, 4.6], edge: [0.75, 0.5, 1], away: [[0, 21], [1.5, 25], [2.8, 20], [4.6, 17]],

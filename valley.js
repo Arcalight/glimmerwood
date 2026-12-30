@@ -12,12 +12,14 @@ export function newValley(id = 'glimmer') {
   put(deposits, 'amber', a, 200); put(finds, L.friend[0], a + 0.12 * turn, L.friend[1]); put(deposits, 'sap', a + 2 * turn, 215); put(deposits, 'amber', a + 4.1 * turn, 230);
   // the next ring out, one thing in each direction, so every early branch finds something (honeycomb has a gnawer on it)
   L.ring.forEach((k, i) => put(deposits, k, a + (0.75 + i * 1.18) * turn, rnd(340, 470), 120));
-  place(finds, 'boss', 1080, 1300, gap.boss);
+  const lair = place(finds, 'boss', 1080, 1300, gap.boss);
+  // in the Underdark Garden, lantern caps stand around the boss: one toward your tree, one to either side
+  if (L.watched) { const back = Math.atan2(TRUNK.y - lair.y, TRUNK.x - lair.x); for (const off of [0, 1.7, -1.7]) { const o = { x: lair.x + Math.cos(back + off) * L.watched, y: lair.y + Math.sin(back + off) * L.watched, need: 120 }; o.x = Math.max(120, Math.min(2880, o.x)); o.y = Math.max(120, Math.min(2880, o.y)); all.push(o); deposits.push(['lamp', Math.round(o.x), Math.round(o.y)]); } }
   // one crystal lies on one side of the valley and the other across from it, but which side is anyone's guess
   const first = rnd(0, TAU), way = side => first + (side ? Math.PI : 0);
   for (const k in L.dens) for (let i = 0; i < L.dens[k]; i++) place(lairs, k, k === 'gnaw' ? 580 : 760, 1300, gap.den, way(L.side[k]), k === 'gnaw' ? Math.PI : 1.4);
   if (L.other) place(finds, L.other, 620, 900); place(finds, 'stone', 900, 1300); place(finds, 'stone', 900, 1300);
-  for (const k in L.more) { const pair = k === one || k === two; for (let i = 0; i < L.more[k]; i++) place(deposits, k, pair ? 600 : { amber: 420, honey: 440, sap: 500 }[k], 1330, 150, way(k === two), pair ? 1.45 : Math.PI); }
+  for (const k in L.more) { const pair = k === one || k === two; for (let i = 0; i < L.more[k]; i++) place(deposits, k, pair ? 600 : { amber: 420, honey: 440, sap: 500, lamp: 560 }[k], 1330, 150, way(k === two), pair ? 1.45 : Math.PI); }
   Object.assign(ZONES[id], { deposits, lairs, finds });
   return { a, turn };
 }

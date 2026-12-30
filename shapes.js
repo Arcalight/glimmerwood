@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { growth } from './growth.js';
 import { WEAVE, CROWN } from './basin.js';
+import { WEAVE as WEAVE6, CROWN as CROWN6 } from './under.js';
 
 let seed = 7;
 export const reseed = n => { seed = n; };
@@ -107,8 +108,8 @@ function limb(g, at, dir, len, r, depth, clumps, spread = 0.75) {
 // your tree. type: null while young, then one of the three approved forms. About 10 tall; scaled by the caller.
 // trees: the zones whose trees have joined yours. With any, this is the World Tree: a mountain of a foot, tier on tier of
 // boughs, and each tree that came winding up the trunk in its own light to a crown of its own colour.
-export const WOVEN = { glimmer: '#2ee6ff', rime: '#9fdcff', mire: '#74ff62', crag: '#ffa530', basin: WEAVE };
-const CROWNS = { rime: ['#8cc8f0', '#c8ecff', '#4f8fd0', '#6fb0e8'], mire: ['#2f9a4a', '#6fd04a', '#1f7a4a', '#a8e060'], crag: ['#e08a1a', '#ffb83a', '#b85a14', '#ffd46a'], basin: CROWN };
+export const WOVEN = { glimmer: '#2ee6ff', rime: '#9fdcff', mire: '#74ff62', crag: '#ffa530', basin: WEAVE, under: WEAVE6 };
+const CROWNS = { rime: ['#8cc8f0', '#c8ecff', '#4f8fd0', '#6fb0e8'], mire: ['#2f9a4a', '#6fd04a', '#1f7a4a', '#a8e060'], crag: ['#e08a1a', '#ffb83a', '#b85a14', '#ffd46a'], basin: CROWN, under: CROWN6 };
 // how far the World Tree's bark stands from its middle at a height
 export const girth = (type, y) => { const skirt = type === 'grove' ? 0 : 0.76 + (1.95 - 0.95) * Math.max(0, 1 - y / (type === 'guardian' ? 3.4 : 1.9)) ** 2.3; return type === 'grove' ? 3.05 - 0.36 * y : Math.max(skirt, type === 'spire' ? 1.55 - 0.13 * y : 1.48 * (0.62 + 0.75 * Math.max(0, 1 - (y + 0.4) / 5.1) ** 4)) + 0.05; };
 export function heroTree(type, stage, leafCount, trees = null) {

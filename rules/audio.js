@@ -230,7 +230,8 @@ var Sound = (() => {
     rime: { root: 54, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 3, 5, 4, 0, 2, 6, 5, 3, 0, 4, 0] },
     mire: { root: 57, scale: [0, 3, 5, 7, 10] },
     crag: { root: 49, scale: [0, 1, 3, 5, 7, 8, 10], chords: [0, 1, 0, 5, 3, 1, 0, 6, 5, 3, 1, 0] },
-    basin: { root: 50, scale: [0, 2, 3, 5, 7, 9, 10], chords: [0, 3, 0, 6, 0, 4, 3, 0, 2, 6, 3, 0] }
+    basin: { root: 50, scale: [0, 2, 3, 5, 7, 9, 10], chords: [0, 3, 0, 6, 0, 4, 3, 0, 2, 6, 3, 0] },
+    under: { root: 47, scale: [0, 2, 3, 5, 7, 8, 11], chords: [0, 5, 0, 3, 0, 2, 5, 0, 3, 4, 0, 0], cave: true }
   };
   let nextAt = 0, mood = { zone: 'glimmer', battle: false, boss: false }, war = 0;
   let clock = 0, chordAt = 0, turn = 0, chord = 0, harpAt = 2, windAt = 4, cricketAt = 0, owlAt = 14, hornAt = 0, drumAt = 0, step = 0;
@@ -345,9 +346,9 @@ var Sound = (() => {
     const b = swampy ? 0.21 : 0.5;
     war = fight ? Math.min(1, war + b / 4) : Math.max(0, war - b / 2);
     // the night around you: crickets, wind, now and then an owl
-    if (clock >= cricketAt) { inst('amb_crickets', 60, t, { dur: 4, rise: 1, fall: 1, vol: 0.022, side: rand(-0.8, 0.8), wet: false }); cricketAt = clock + rand(6, 9); }
+    if (clock >= cricketAt && !P.cave) { inst('amb_crickets', 60, t, { dur: 4, rise: 1, fall: 1, vol: 0.022, side: rand(-0.8, 0.8), wet: false }); cricketAt = clock + rand(6, 9); }
     if (clock >= windAt) { inst('amb_wind', 60, t, { dur: 4, rise: 1.5, fall: 1.5, vol: 0.045, side: rand(-0.6, 0.6) }); windAt = clock + rand(13, 21); }
-    if (clock >= owlAt) { inst('amb_owl', 60, t, { dur: 2, vol: 0.05, side: rand(-0.7, 0.7) }); owlAt = clock + rand(25, 45); }
+    if (clock >= owlAt && !P.cave) { inst('amb_owl', 60, t, { dur: 2, vol: 0.05, side: rand(-0.7, 0.7) }); owlAt = clock + rand(25, 45); }
     clock += b;
     if (swampy) mire(P, t, fight);
     else if (mood.zone !== 'mire') wood(P, t, fight);

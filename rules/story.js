@@ -113,7 +113,7 @@
     if (!MOMENTS[id] || c[id]) return false; c[id] = way; return true;
   }
   // for the page that tells your story so far
-  const TOLD = { evolve1: 'Your first evolution', glimmer: 'The Hollow Stag', rime: 'The White Wyrm', mire: 'The Drowned King', crag: 'The Storm Roc', basin: 'The Dust Scarab', evolve3: 'Your last evolution', eve: 'Before the Old Hunger' };
+  const TOLD = { evolve1: 'Your first evolution', glimmer: 'The Hollow Stag', rime: 'The White Wyrm', mire: 'The Drowned King', crag: 'The Storm Roc', basin: 'The Dust Scarab', under: 'The Blind Queen', evolve3: 'Your last evolution', eve: 'Before the Old Hunger' };
   const story = G => Object.keys(MOMENTS).filter(id => of(G).c[id]).map(id => ({ title: TOLD[id], words: MOMENTS[id].ask[of(G).c[id]][0], perk: PERKS[perkOf(id, of(G).c[id])] }));
 
   // ---------- what the perks do ----------
@@ -175,7 +175,7 @@
   const quiet = G => G.siege.phase !== 'attack' && !World.busy(G) && !G.beasts.some(b => BEASTS[b.k].boss && !b.gone && b.hp < b.max);
   const shot = G => {
     const jobs = {}, stages = {}; for (const n of G.nodes) if (n.job && n.g >= 1) jobs[n.job] = 1; for (const k in G.allies) stages[k] = Sim.allyStage(G.allies[k]);
-    return { G, zone: G.zone, nodes: G.nodes.length, jobs, stages, dens: G.lairs.filter(l => l.dead).length, holes: G.lairs.filter(l => l.found).length, phase: G.siege.phase, springs: G.deposits.filter(d => d.tapped).length, falls: G.falls, hp: G.hp / Sim.maxHp(G), stories: G.stories, boss: G.finds.some(f => f.k === 'boss' && f.found), rival: G.beasts.filter(b => b.rival).map(b => b.rival.name + b.rival.rank).join(),
+    return { G, zone: G.zone, nodes: G.nodes.length, jobs, stages, dens: G.lairs.filter(l => l.dead).length, holes: G.lairs.filter(l => l.found).length, phase: G.siege.phase, springs: G.deposits.filter(d => d.k === 'sap' && d.tapped).length, lamps: G.deposits.filter(d => d.k === 'lamp' && d.tapped).length, falls: G.falls, hp: G.hp / Sim.maxHp(G), stories: G.stories, boss: G.finds.some(f => f.k === 'boss' && f.found), rival: G.beasts.filter(b => b.rival).map(b => b.rival.name + b.rival.rank).join(),
       homes: Object.values(G.homes).filter(h => h.who).length, form: G.form, form2: G.form2, grafts: Sim.Traits.grafts(G).length, amber: G.res.amber, honey: G.res.honey, off: G.nodes.filter(n => n.off && n.job !== 'harvest').length, cast: Object.keys(G.cool).filter(k => G.cool[k] > 0) };
   };
   // what has happened between two looks at the same tree
@@ -186,7 +186,7 @@
     add(b.boss && !a.boss && !G.won, Sim.ZONES[G.zone].boss); add(b.rival && b.rival !== a.rival && b.rival.length >= a.rival.length, 'rival'); add(b.stories > a.stories, 'stone'); add(b.form > a.form, G.path); add(b.form2 > a.form2, G.path2); add(b.grafts > a.grafts, 'graft'); add(b.homes > a.homes, 'home');
     for (const k of b.cast) if (!a.cast.includes(k)) { add(k === G.heir, 'heir'); add(CUES[k] && k !== 'thorn', k); }
     add(b.dens > a.dens, 'den'); add(b.holes > a.holes && !a.holes, 'denfound'); add(!fell && b.nodes < a.nodes, 'snap'); add(a.nodes < 2 && b.nodes >= 2 && G.lvl < 3 && !G.falls && !Object.keys(G.away).length, 'branch'); add(a.nodes < 10 && b.nodes >= 10, 'branches'); add(a.nodes < 26 && b.nodes >= 26, 'long');
-    for (const k in b.jobs) add(!a.jobs[k], k); add(b.off > a.off, 'starve'); add(b.springs > a.springs, 'spring'); add(b.amber > a.amber, 'amber'); add(b.honey > a.honey, 'honey');
+    for (const k in b.jobs) add(!a.jobs[k], k); add(b.off > a.off, 'starve'); add(b.springs > a.springs, 'spring'); add(b.lamps > a.lamps, 'lamp'); add(b.amber > a.amber, 'amber'); add(b.honey > a.honey, 'honey');
     return out;
   }
   // one mind for each time the game is opened. step() gives back a line to show, or null
