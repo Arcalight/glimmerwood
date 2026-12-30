@@ -34,7 +34,7 @@ export function settle(id) { hill = U.uHill.value = PLACES[id].hill; tintTo(id);
 // darkness lifts slowly where your branches have reached
 const seenNow = new Float32Array(COLS * ROWS);
 // In the Underdark Garden, ground you have found stays dim until your light falls on it (rules/under.js). lit.n goes up when the light moves
-export const lit = { map: new Uint8Array(COLS * ROWS), n: 0, on: false }; const DIM = 112, held = new Uint8Array(COLS * ROWS); let litT = 0;
+export const lit = { map: new Uint8Array(COLS * ROWS), n: 0, on: false }; const DIM = 52, held = new Uint8Array(COLS * ROWS); let litT = 0;
 export function relight(G) {
   lit.on = !!Sim.ZONES[G.zone].dark; litT = 0.12; if (!lit.on) return; held.set(lit.map); Sim.Under.chart(G, lit.map); if (held.some((v, i) => v !== lit.map[i])) lit.n++;
 }

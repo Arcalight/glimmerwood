@@ -1,6 +1,7 @@
 // The Underdark Garden: the sixth zone. Its dark and its lantern caps, its beasts, the Blind Queen, and its part of the story. 3D version only. Load after basin.js.
 //  deposit k 'lamp'   a lantern cap: tapped while a branch holds it awake, out for as long as the queen has smothered it (seconds)
 //  b.lit              on every beast here: false while no light of yours reaches it. Towers, companions and you see only what is lit
+//  G.dusk             seconds until a garden begun under the older, wider light has dimmed to today's
 //  n.dim              on a branch: its light is weak until this runs out
 //  G.glows            [{ zone, x, y, r, t }] places your powers have lit up for a few seconds
 //  b.dive, b.dig, b.ear, b.to, b.rise, b.open   on the Blind Queen: until she digs, digging, still listening, where to, coming up, dazzled
@@ -21,9 +22,9 @@
   };
 
   ZONES.under = {
-    name: 'Underdark Garden', crystals: ['ember', 'frost'], boss: 'queen', tough: 2.2, dark: true, stories: Sim.STORIES.length, guards: { ember: 'angler', frost: 'gloom', honey: 'gnaw' },
-    rank: 'Harder', col: '#f2a6e4', land: 'A cavern with no sky: you see only as far as your light reaches, and your towers strike only what it shows. Reach the lantern caps and they wake.',
-    arrive: ['“It is very dark. I appear to be the lamp.”', 'You see only as far as your light reaches, and your towers cannot strike what they cannot see. Eyes in the dark mean something is out there.', 'Your trunk, your towers and even your powers give light. The pink glimmers far off are sleeping lantern caps: grow a branch to one and it lights everything around it.', 'Ember crystals shape your body and frost crystals your crown.'],
+    name: 'Underdark Garden', crystals: ['ember', 'frost'], boss: 'queen', tough: 2.2, dark: true, farSight: -70, stories: Sim.STORIES.length, guards: { ember: 'angler', frost: 'gloom', honey: 'gnaw' },
+    rank: 'Harder', col: '#f2a6e4', land: 'A cavern with no sky: your branches light only a narrow strip, and your towers strike only what is lit. Reach the lantern caps and they light the ground far around.',
+    arrive: ['“It is very dark. I appear to be the lamp.”', 'You see only as far as your light reaches, and your towers cannot strike what they cannot see. Eyes in the dark mean something is out there.', 'Branches and towers light only what is close to them, and a power lights up where it lands for a moment. The pink glimmers far off are sleeping lantern caps: grow a branch to one and it lights the ground far around, so your towers there can strike at full reach.', 'Ember crystals shape your body and frost crystals your crown.'],
     ending: '“The hole is exactly the shape of a tree.”',
     // the 3D game lays out its own valley (valley.js); these only stand in until it does
     deposits: [['amber', 1700, 1500], ['sap', 1500, 1710], ['amber', 1300, 1440], ['lamp', 1150, 1700], ['lamp', 1900, 1350], ['honey', 1450, 1100], ['ember', 800, 1300], ['ember', 760, 1700], ['frost', 2200, 1400], ['frost', 2250, 1750], ['lamp', 1300, 560], ['lamp', 1700, 560]],
@@ -33,21 +34,32 @@
   CHOICES.push('under');
 
   // ---------- light: how far each thing of yours shines ----------
-  const LIGHT = { trunk: 330, level: 5, node: 115, dart: 185, pod: 190, thorn: 160, harvest: 150, watch: 225, post: 280, lamp: 370, newt: 210, dim: 0.45, power: 7 }, BRIGHT = 250;
+  // Branches light a narrow strip along themselves and towers little more, so the wide light that far shots need comes from lantern caps
+  const LIGHT = { trunk: 200, level: 4, node: 45, dart: 62, pod: 62, thorn: 55, harvest: 55, watch: 75, post: 100, lamp: 470, newt: 150, dim: 0.45, power: 7 }, BRIGHT = 250;
+  // until 30 December 2026 all but the caps shone wider. A garden begun before that dims to the new light over DUSK seconds of play (G.dusk)
+  const WAS = { trunk: 330, level: 5, node: 115, dart: 185, pod: 190, thorn: 160, harvest: 150, watch: 225, post: 280, newt: 210 }, DUSK = 300;
   const dark = G => !!ZONES[G.zone].dark, awake = d => d.k === 'lamp' && d.tapped && !(d.out > 0), lamps = G => (dark(G) ? G.deposits.filter(d => d.k === 'lamp') : []);
   function lights(G) {
-    if (!dark(G)) return []; const all = [{ x: TRUNK.x, y: TRUNK.y, r: LIGHT.trunk + LIGHT.level * G.lvl }];
-    for (const n of G.nodes) if (n.id) { const p = n.g < 1 ? Sim.tip(G, n) : n, r = n.g < 1 ? LIGHT.node : n.post ? LIGHT.post : (!n.off && LIGHT[n.job]) || LIGHT.node; all.push({ x: p.x, y: p.y, r: r * (n.dim > 0 ? LIGHT.dim : 1) }); }
+    if (!dark(G)) return []; const late = Math.min(1, (G.dusk || 0) / DUSK), at = k => LIGHT[k] + ((WAS[k] || LIGHT[k]) - LIGHT[k]) * late, all = [{ x: TRUNK.x, y: TRUNK.y, r: at('trunk') + LIGHT.level * G.lvl }], byId = new Map(G.nodes.map(n => [n.id, n]));
+    for (const n of G.nodes) if (n.id) {
+      const p = n.g < 1 ? Sim.tip(G, n) : n, from = byId.get(n.p), weak = n.dim > 0 ? LIGHT.dim : 1, r = n.g < 1 ? at('node') : n.post ? at('post') : !n.off && LIGHT[n.job] ? at(n.job) : at('node');
+      all.push({ x: p.x, y: p.y, r: r * weak }); if (from) all.push({ x: p.x, y: p.y, x2: from.x, y2: from.y, r: LIGHT.node * weak });
+    }
     for (const d of G.deposits) if (awake(d)) all.push({ x: d.x, y: d.y, r: LIGHT.lamp });
-    for (const { who } of Sim.team(G)) if (who === 'newt' && !(G.allies.newt.down > 0)) all.push({ x: G.allies.newt.x, y: G.allies.newt.y, r: LIGHT.newt + 40 * Sim.allyStage(G.allies.newt) });
+    for (const { who } of Sim.team(G)) if (who === 'newt' && !(G.allies.newt.down > 0)) all.push({ x: G.allies.newt.x, y: G.allies.newt.y, r: at('newt') + 40 * Sim.allyStage(G.allies.newt) });
     for (const g of G.glows || []) if (g.zone === G.zone) all.push(g);
     return all;
   }
-  const litAt = (list, p, more = 0) => list.some(l => dist(l, p) < l.r + more);
+  // how far p is from a light: from a point, or from the line of a branch
+  function gap(l, p) { if (l.x2 === undefined) return dist(l, p); const dx = l.x2 - l.x, dy = l.y2 - l.y, k = Math.max(0, Math.min(1, ((p.x - l.x) * dx + (p.y - l.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(l.x + dx * k - p.x, l.y + dy * k - p.y); }
+  const litAt = (list, p, more = 0) => list.some(l => gap(l, p) < l.r + more);
   // which squares of the map are lit now, for drawing: 1 is lit
   function chart(G, out) {
     const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL); out.fill(0);
-    for (const l of lights(G)) for (let y = Math.max(0, Math.floor((l.y - l.r) / CELL)); y <= Math.min(rows - 1, (l.y + l.r) / CELL); y++) for (let x = Math.max(0, Math.floor((l.x - l.r) / CELL)); x <= Math.min(cols - 1, (l.x + l.r) / CELL); x++) if (Math.hypot((x + 0.5) * CELL - l.x, (y + 0.5) * CELL - l.y) < l.r) out[y * cols + x] = 1;
+    for (const l of lights(G)) {
+      const { x2 = l.x, y2 = l.y } = l, last = v => Math.min(cols - 1, v / CELL), first = v => Math.max(0, Math.floor(v / CELL));
+      for (let y = first(Math.min(l.y, y2) - l.r); y <= Math.min(rows - 1, (Math.max(l.y, y2) + l.r) / CELL); y++) for (let x = first(Math.min(l.x, x2) - l.r); x <= last(Math.max(l.x, x2) + l.r); x++) if (gap(l, { x: (x + 0.5) * CELL, y: (y + 0.5) * CELL }) < Math.max(l.r, 48)) out[y * cols + x] = 1;
+    }
     return out;
   }
   // sleeping lantern caps you have not found shine faintly through the dark, if one is not too far from your branches. Those around the queen keep still
@@ -57,10 +69,11 @@
   hooks.step.push((G, dt) => {
     if (G.glows) { for (const g of G.glows) g.t -= dt; G.glows = G.glows.filter(g => g.t > 0 && g.zone === G.zone); if (!G.glows.length) delete G.glows; }
     if (!dark(G)) return;
+    if (G.dusk === undefined) G.dusk = G.nodes.length > 3 ? DUSK : 0; else if (G.dusk > 0) { if (G.dusk === DUSK) say(G, 'The dark is slowly closing in. Lantern caps now shine farther: grow a branch to each one you can.'); G.dusk = Math.max(0, G.dusk - dt); }
     for (const n of G.nodes) if (n.dim > 0) n.dim -= dt;
     for (const d of lamps(G)) {
       if (d.out > 0 && (d.out -= dt) <= 0) { d.out = 0; if (d.tapped) say(G, 'A lantern cap is glowing again.'); }
-      if (d.tapped && !d.woke) { d.woke = 1; say(G, G.toldLamp ? 'A lantern cap wakes.' : 'A lantern cap wakes, and holds back the dark. Your towers can strike whatever it shows.'); G.toldLamp = 1; }
+      if (d.tapped && !d.woke) { d.woke = 1; say(G, G.toldLamp ? 'A lantern cap wakes.' : 'A lantern cap wakes, and holds back the dark. Towers in its light strike at full reach.'); G.toldLamp = 1; }
     }
     const list = lights(G); for (const b of G.beasts) b.lit = litAt(list, b, BEASTS[b.k].r * 0.6);
     // light finds things, but only the light of your tree, or a power used not too far from it
