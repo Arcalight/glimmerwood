@@ -128,7 +128,7 @@
     const f = G.finale; if (G.world) gifts(G, dt); if (!f || G.zone !== 'glimmer') return;
     if (f.phase === 'stand') stand(G, f, dt); else if (f.phase === 'boss') fight(G, f, dt); else if (f.phase === 'lull' && (f.t -= dt) <= 0) wake(G);
   });
-  hooks.move.push((G, b) => b.k === 'maw' || b.dig > 0);
+  hooks.move.push((G, b) => b.k === 'maw' || b.k === 'hunger' && b.dig > 0);
   hooks.kill.push((G, b) => {
     if (b.k !== 'hunger') return; const w = G.world; w.won = true; w.n0 = G.siege.n; G.finale = null; grow1(G);
     for (const o of G.beasts) if (o.wave && o !== b) { o.gone = true; G.fx.push({ k: 'pop', x: o.x, y: o.y, t: 0.5 }); } Siege.earn(G, 60); G.res.honey += 6; for (const c of ['ember', 'tide', 'frost', 'storm']) G.res[c] += 5; Object.assign(G.siege, { phase: 'calm', t: 140 }); G.events.push(['worldwon']);

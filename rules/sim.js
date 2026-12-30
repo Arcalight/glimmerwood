@@ -130,7 +130,7 @@ var Sim = (() => {
   const companionPower = G => 1 + 0.15 * of(G, 'grove') + 0.1 * boon(G, 'kin');
   // harm your tree takes while Stonebark holds
   const soak = G => G.bark > 0 ? 0.3 : 1;
-  const soaked = (G, n, fn) => { const before = n.hp; fn(); n.hp = before - (before - n.hp) * soak(G); };
+  const soaked = (G, n, fn) => { const before = n.hp; fn(); n.hp = before - (before - n.hp) * (n.hard > G.t ? 0 : soak(G)); }; // 3D version only: hard is the Scarab shell (basin.js)
 
   // ---------- the maps ----------
   const DEPOSITS = [
@@ -302,7 +302,7 @@ var Sim = (() => {
   const segMax = G => (has(G, 'long') ? 230 : 150) + (G.type === 'grove' ? 30 : 0);
   const sight = G => (has(G, 'eyes') ? 280 : 180) + (ZONES[G.zone].farSight || 0) + 20 * homeStrength(G, 'branch');
   const sapMax = G => 60 + 6 * G.lvl + (has(G, 'wander') ? 60 : 0);
-  const sapRate = G => 0.9 + 0.9 * G.deposits.filter(d => d.k === 'sap' && d.tapped).length + (has(G, 'canopy') ? 1 : 0) + (has(G, 'wander') ? 2 : 0) + 0.25 * homeStrength(G, 'branch') + 0.4 * of(G, 'grove') + 0.5 * boon(G, 'soil') + 0.6 * G.nodes.filter(n => n.post).length + (joined(G, 'mire') ? 3 : 0);
+  const sapRate = G => (ZONES[G.zone].rise ?? 0.9) + G.deposits.reduce((n, d) => n + (d.k === 'sap' ? Sim.flowOf(d) : 0), 0) + (has(G, 'canopy') ? 1 : 0) + (has(G, 'wander') ? 2 : 0) + 0.25 * homeStrength(G, 'branch') + 0.4 * of(G, 'grove') + 0.5 * boon(G, 'soil') + 0.6 * G.nodes.filter(n => n.post).length + (joined(G, 'mire') ? 3 : 0);
   const sapPerStep = G => (has(G, 'canopy') ? 0.05 : 0.1) * (ZONES[G.zone].sapCost || 1) * (G.type === 'guardian' ? 1.25 : 1) * (G.type === 'grove' ? 0.87 - 0.07 * G.stage : 1) * (1 - 0.05 * boon(G, 'runners'));
   const cost = (G, len) => Math.ceil(len * sapPerStep(G));
   const thornRange = (G, i) => (i ? 95 : 140) + (has(G, 'whip') ? 30 : 0) + (G.path === 'tide' && G.form > 1 ? 20 : 0);
@@ -605,7 +605,7 @@ var Sim = (() => {
         if (a.path === 'storm') { const other = G.beasts.find(b => b !== foe && !b.gone && dist(b, foe) < 130); if (other) { hurt(G, other, q.dps * (1 + 0.6 * s) * dt * 2 * mult); if (Math.random() < dt * 4) G.fx.push({ k: 'bolt', x: foe.x, y: foe.y, x2: other.x, y2: other.y, t: 0.15 }); } }
         hurt(G, foe, q.dps * (1 + 0.1 * (G.lvl - 1)) * (1 + 0.9 * s) * (1 + 0.12 * a.honey) * (has(G, 'bond') ? 1.7 : 1) * companionPower(G) * mult * dt); }
       if (post && !foe) a.hp = Math.min(allyMax(G, k), a.hp + allyMax(G, k) * 0.05 * dt);
-      if ((k === 'hop' || k === 'mud') && a.path === 'tide') { G.hp = Math.min(maxHp(G), G.hp + 3 * s * dt); G.nodes.forEach(n => { if (dist(n, a) < 150) n.hp = Math.min(nodeMax(G, n), n.hp + 8 * s * dt); }); }
+      if ((k === 'hop' || k === 'mud' || k === 'skip') && a.path === 'tide') { G.hp = Math.min(maxHp(G), G.hp + 3 * s * dt); G.nodes.forEach(n => { if (dist(n, a) < 150) n.hp = Math.min(nodeMax(G, n), n.hp + 8 * s * dt); }); }
       if (k === 'shell' && a.path === 'ember') G.beasts.forEach(b => { if (dist(a, b) < 60 + 25 * s) { b.burn = 1; hurt(G, b, 9 * s * dt); } });
       if (k === 'shell' && a.path === 'tide') G.beasts.forEach(b => { if (dist(a, b) < 90 + 35 * s) b.slow = 0.5; });
     }
@@ -700,6 +700,7 @@ var Sim = (() => {
   }
 
   const reach = (G, n) => thornRange(G, n.id) + Siege.gunOf(n).range; // 3D version only: how far a tower or your trunk strikes, to draw it
-  return { thornDamage, vigor, own, force, joined, grown3, reach, Siege, setJob, hooks, guard, gain, hurt, W, H, CELL, TRUNK, TYPES, GATES, EVOLVE_COST, CHANGE_COST, BOON_MAX, boon, canAfford, evolve, changeType, takeBoon, evolveDue, evolveReady, nodeMax, team, ZONES, CHOICES, NEEDED, stateOf, wonIn, taken, opened, HOMES, HOME_COST, SHAPES, PAIR, upgrade, travel, conquered, homeStrength, build, settle, BEASTS, RES, SKILLS, ALLIES, TREE_PATHS, TREE_STEPS, ALLY_STEPS, POWERS, dist, fresh, step, sprout, tip, cast, learn, feedAlly, feedTree, powers, aims, radius, cooldown, maxHp, nodeHp, segMax, sapMax, sapRate, cost, thornRange, xpNeed, pierce, BOSS, ELEMENTS, isSeen, allyStage, allyName, allyMax, allySlots, learnable, allLearned, canBuild };
+  const flowOf = d => (d.tapped ? 0.9 : 0); // 3D version only: what one spring gives a second; wells in the Parched Basin differ (basin.js)
+  return { STORIES, flowOf, thornDamage, vigor, own, force, joined, grown3, reach, Siege, setJob, hooks, guard, gain, hurt, W, H, CELL, TRUNK, TYPES, GATES, EVOLVE_COST, CHANGE_COST, BOON_MAX, boon, canAfford, evolve, changeType, takeBoon, evolveDue, evolveReady, nodeMax, team, ZONES, CHOICES, NEEDED, stateOf, wonIn, taken, opened, HOMES, HOME_COST, SHAPES, PAIR, upgrade, travel, conquered, homeStrength, build, settle, BEASTS, RES, SKILLS, ALLIES, TREE_PATHS, TREE_STEPS, ALLY_STEPS, POWERS, dist, fresh, step, sprout, tip, cast, learn, feedAlly, feedTree, powers, aims, radius, cooldown, maxHp, nodeHp, segMax, sapMax, sapRate, cost, thornRange, xpNeed, pierce, BOSS, ELEMENTS, isSeen, allyStage, allyName, allyMax, allySlots, learnable, allLearned, canBuild };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

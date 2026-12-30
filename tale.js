@@ -1,7 +1,7 @@
 // How the story is shown: remarks that fade by themselves while you play, and short scenes with now and then a choice.
 // The words and what they do are in rules/story.js. A scene holds the game still, and Skip goes straight to its choice.
 const $ = id => document.getElementById(id), { Story } = Sim, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const HUE = { '': '#a8f4ff', 'The World Tree': '#ffe2a0', 'The Hollow Stag': '#ffb080', 'The White Wyrm': '#d8f4ff', 'The Drowned King': '#7ff0c8', 'The Storm Roc': '#dcc0ff' };
+const HUE = { '': '#a8f4ff', 'The World Tree': '#ffe2a0', 'The Hollow Stag': '#ffb080', 'The White Wyrm': '#d8f4ff', 'The Drowned King': '#7ff0c8', 'The Storm Roc': '#dcc0ff', 'The Dust Scarab': '#ffcf8a' };
 
 // game: { G, touch, save, stage(name), say(text) }. life, world: for the light around your tree
 export function makeTale(game, life, world, setting) {

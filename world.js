@@ -7,6 +7,7 @@ import { plan, landed, bend, grip, tint, drink, REACHES, SWALLOW, GLOW } from '.
 import { Geo, V, curve, rand, reseed, heroTree, forestTree, old } from './shapes.js';
 import { LITTER } from './growth.js';
 import { GROUND } from './wilds.js';
+import { SOIL as DRY, skyline, underfoot as roots, well, water } from './basin.js';
 
 const LIGHT = { none: [0.1, 0.95, 1], ember: [1, 0.5, 0.12], tide: [0.12, 0.6, 1.15] };
 const flora = () => paint({ world: SWAY, leafy: true, vlit: true, side: THREE.DoubleSide, surf: 'rimK=.35;' });
@@ -15,6 +16,7 @@ const at = (o, x, z, y = 0) => { o.position.set(x, ground(x, z) + y, z); return 
 
 // What the soil of each place adds on top of its colours: wind-packed snow, standing water, or slate split by old lightning.
 const SOIL = {
+  basin: DRY,
   glimmer: LITTER,
   rime: `float drift=smoothstep(.42,.6,fbm(vW.xz*vec2(.1,.24)+3.)); alb=mix(alb,vec3(.27,.4,.54),drift*.75); em+=vec3(.5,.8,1.)*step(.986,hash(floor(vW.xz*7.)))*(.5+.5*sin(uT*1.7+hash(floor(vW.xz*7.))*900.))*.5*drift;
     float ice=smoothstep(.6,.66,noise(vW.xz*.1+21.)); float crack=smoothstep(.05,.0,abs(noise(vW.xz*.55)-.5)); alb=mix(alb,vec3(.03,.1,.19)+crack*vec3(.05,.1,.14),ice); rimK=ice*1.5; ${GROUND.rime}`,
@@ -95,9 +97,10 @@ export class World {
     for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = rand(150, 235), h = rand(14, 40); far.ball(V(Math.cos(a) * r, -6, Math.sin(a) * r), [rand(35, 60), zone === 'mire' ? h * 0.5 : h, rand(30, 50)], { seg: 14, col: L.far[0], bump: 0.14 });
       const x = Math.cos(a + 0.14) * r, z = Math.sin(a + 0.14) * r; // peaks of ice, drowned giants, or leaning horns of rock
       if (zone === 'rime') far.tube([V(x, -8, z), V(x + rand(-4, 4), h * 1.2, z), V(x + rand(-8, 8), h * 2.3, z)], [rand(20, 32), 11, 0.3], { seg: 6, col: L.far[0], col2: L.far[2], bump: 0.12 });
+      if (zone === 'basin') skyline(far, x, z, h, i, L, { curve, rand });
       if (zone === 'crag') { const t = rand(-22, 22); far.tube(curve([V(x, -8, z), V(x + t * 0.2, h, z), V(x + t, h * 2.6, z)], 6), [rand(12, 20), 9, 0.4], { seg: 6, col: L.far[0], col2: L.far[1], bump: 0.2 }); }
       if (zone === 'mire') { far.tube(curve([V(x, -4, z), V(x + 3, h * 1.1, z), V(x - 2, h * 2, z)], 7), u => 7 * (1 - 0.55 * u) + 9 * (1 - u) ** 6, { seg: 8, col: L.far[0], col2: L.far[1], ridge: 0.15 }); far.ball(V(x, h * 2.1, z), [rand(20, 34), rand(5, 8), rand(20, 30)], { seg: 10, col: L.far[2], bump: 0.2 }); for (let j = 0; j < 4; j++) { const b = j * 1.6 + i, X = x + Math.cos(b) * 17, Z = z + Math.sin(b) * 17; far.tube([V(X, h * 2, Z), V(X, h * 2 - rand(14, 24), Z)], [1.1, 0.1], { seg: 4, col: L.far[1] }); } } }
-    if (zone !== 'mire') for (const [x, y, z, s] of [[-105, 34, -150, 1.4], [70, 44, -190, 1.8], [120, 26, -110, 1], [-60, 52, -215, 1.2], [-140, 40, -60, 1.1], [90, 40, 170, 1.5], [-110, 30, 140, 1.3], [165, 48, 40, 1.2]]) {
+    if (zone !== 'mire' && zone !== 'basin') for (const [x, y, z, s] of [[-105, 34, -150, 1.4], [70, 44, -190, 1.8], [120, 26, -110, 1], [-60, 52, -215, 1.2], [-140, 40, -60, 1.1], [90, 40, 170, 1.5], [-110, 30, 140, 1.3], [165, 48, 40, 1.2]]) {
       far.ball(V(x, y, z), [15 * s, 2.2 * s, 10 * s], { seg: 12, col: L.far[1], bump: 0.15 }); far.tube([V(x, y, z), V(x + s, y - 5 * s, z), V(x - s, y - 13 * s, z)], [12 * s, 7 * s, 0.3], { seg: 9, col: L.far[1], bump: 0.2 });
       for (let i = 0; i < 6; i++) { const p = V(x + rand(-9, 9) * s, y + 4 * s, z + rand(-4, 4) * s); far.ball(p, rand(1.4, 2.8) * s, { seg: 7, col: L.far[2], bump: 0.2 }); }
       far.tube([V(x + 4 * s, y - 1, z + 8 * s), V(x + 4 * s, y - 32 * s, z + 8 * s)], [0.5 * s, 0.9 * s], { seg: 5, col: L.far[3], glow: 0.22 });
@@ -204,8 +207,10 @@ export class World {
   // ---------- deposits, dens and finds ----------
   thing(o, scale, on) {
     let m = this.things.get(o); if (!on) { if (m) m.visible = false; return; }
-    if (!m) { m = at(new THREE.Mesh(treasure(o), solid), wx(o.x), wz(o.y)); m.rotation.y = (o.x * 7 + o.y) % 6; m.scale.setScalar(0.01); this.things.set(o, m); this.scene.add(m); }
+    if (!m) { const dry = o.k === 'sap' && Sim.ZONES[this.G.zone].wells; m = at(new THREE.Mesh(dry ? once('well', () => { const g = new Geo(); reseed(217); return well(g, rand); }) : treasure(o), solid), wx(o.x), wz(o.y)); if (dry) m.add(new THREE.Mesh(once('water', () => water(new Geo())), solid)); m.rotation.y = (o.x * 7 + o.y) % 6; m.scale.setScalar(0.01); this.things.set(o, m); this.scene.add(m); }
     m.visible = true; m.scale.setScalar(m.scale.x + (scale - m.scale.x) * 0.08);
+    // the water in a well sinks as you drink, and is gone while it rests
+    const w = m.children[0]; if (w) { const u = o.dry ? 0.04 + 0.2 * (o.water || 0) / 100 : 0.3 + 0.7 * (o.water ?? 100) / 100, s = w.scale.x + (u ** 0.6 - w.scale.x) * 0.05; w.scale.set(s, 1, s); w.position.y = 0.02 + 0.34 * s * s; }
   }
 
   // small roots close around a deposit in reach, and let go if you lose that branch. One a root ends on has the big ring instead (landing.js)
@@ -235,7 +240,7 @@ const claimed = () => { // five roots curling in, tipped with green light
 };
 // small things underfoot, never bright enough to be taken for something to gather
 function underfoot(zone) {
-  const g = new Geo();
+  const g = new Geo(); if (zone === 'basin') return roots(g, curve);
   if (zone === 'rime') { for (const [x, z, h, t] of [[0, 0, 0.75, 0.1], [0.16, 0.1, 0.5, 0.5], [-0.14, 0.06, 0.42, -0.45]]) g.crystal(V(x, -0.08, z), V(t, 1, t * 0.6), h, 0.08, { col: '#2f5a80', sides: 4 }); }
   else if (zone === 'mire') { for (const [x, z, h] of [[0, 0, 1.15], [0.12, 0.08, 0.85], [-0.1, 0.1, 0.95]]) { g.tube([V(x, -0.1, z), V(x * 1.5, h, z)], [0.022, 0.014], { seg: 4, col: '#2c4a20' }); g.tube([V(x * 1.5, h - 0.05, z), V(x * 1.52, h + 0.24, z)], [0.05, 0.045], { seg: 5, col: '#4a3218' }); } }
   else if (zone === 'crag') { for (let i = 0; i < 5; i++) { const a = i * 1.257; g.tube(curve([V(0, -0.05, 0), V(Math.cos(a) * 0.16, 0.26, Math.sin(a) * 0.16), V(Math.cos(a) * 0.38, 0.34 + (i % 2) * 0.16, Math.sin(a) * 0.38)], 3), [0.03, 0.02, 0.003], { seg: 4, col: '#3a2620', col2: '#7a5a34' }); } }

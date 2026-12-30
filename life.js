@@ -1,15 +1,16 @@
 // What moves: beasts and friends, thorns in flight, bursts, sparks and fireflies.
 import * as THREE from 'three';
 import { eye, U, S, wx, wz, ground, paint, LIGHTS, COMMON, HALF } from './look.js';
-import { Geo, V, curve, beast } from './shapes.js';
+import { Geo, V, curve, beast, rand, reseed } from './shapes.js';
 import { COATED } from './growth.js';
+import { LIFE, dune } from './basin.js';
 import { seatOf, shotFrom } from './landing.js';
 
 export const ELEMENT = { gnaw: [1, 0.35, 0.12], cinder: [1, 0.36, 0.08], snap: [0.1, 0.95, 0.85], boss: [1, 0.3, 0.05], hop: [0.25, 1, 0.8], shell: [0.4, 1, 0.55],
-  wolf: [0.4, 0.8, 1], elk: [0.7, 0.4, 1], leech: [0.5, 1, 0.2], heron: [0.5, 0.9, 1], drake: [1, 0.42, 0.08], ram: [0.72, 0.48, 1], wyrm: [0.35, 0.8, 1], king: [0.15, 1, 0.62], roc: [0.75, 0.5, 1], moth: [0.55, 0.7, 1], kit: [1, 0.7, 0.35], mud: [0.45, 0.95, 0.6], crag: [1, 0.55, 0.3], hunger: [1, 0.22, 0.45], maw: [1, 0.2, 0.4] };
-const SIZE = { gnaw: 0.8, cinder: 0.95, snap: 1.05, boss: 1.55, hop: 0.95, shell: 0.95, wolf: 0.95, elk: 1, leech: 1.05, heron: 1, drake: 1, ram: 1.05, wyrm: 1.6, king: 1.7, roc: 1.45, moth: 0.95, kit: 0.95, mud: 0.95, crag: 0.95, hunger: 2.4, maw: 1.15 }, CAP = 48;
+  wolf: [0.4, 0.8, 1], elk: [0.7, 0.4, 1], leech: [0.5, 1, 0.2], heron: [0.5, 0.9, 1], drake: [1, 0.42, 0.08], ram: [0.72, 0.48, 1], wyrm: [0.35, 0.8, 1], king: [0.15, 1, 0.62], roc: [0.75, 0.5, 1], moth: [0.55, 0.7, 1], kit: [1, 0.7, 0.35], mud: [0.45, 0.95, 0.6], crag: [1, 0.55, 0.3], hunger: [1, 0.22, 0.45], maw: [1, 0.2, 0.4], ...LIFE.ELEMENT };
+const SIZE = { gnaw: 0.8, cinder: 0.95, snap: 1.05, boss: 1.55, hop: 0.95, shell: 0.95, wolf: 0.95, elk: 1, leech: 1.05, heron: 1, drake: 1, ram: 1.05, wyrm: 1.6, king: 1.7, roc: 1.45, moth: 0.95, kit: 0.95, mud: 0.95, crag: 0.95, hunger: 2.4, maw: 1.15, ...LIFE.SIZE }, CAP = 48;
 // flyers: how high they hang, and how fast their wings beat. top: where a boss's name goes
-const HOVER = { moth: 0.9, drake: 1.1, roc: 1.6 }, BEAT = { moth: 11, drake: 7.5, roc: 3.2, crag: 6, mud: 4 }, TOP = { boss: 7.4, wyrm: 6.2, king: 5.4, roc: 5.2, hunger: 4.7, maw: 3 };
+const HOVER = { moth: 0.9, drake: 1.1, roc: 1.6 }, BEAT = { moth: 11, drake: 7.5, roc: 3.2, crag: 6, mud: 4 }, TOP = { boss: 7.4, wyrm: 6.2, king: 5.4, roc: 5.2, hunger: 4.7, maw: 3, ...LIFE.TOP };
 const TINT = { ember: [1, 0.4, 0.08], tide: [0.15, 0.75, 1], frost: [0.5, 0.85, 1], storm: [0.78, 0.45, 1] };
 // which model a companion wears now
 export const formOf = (G, who) => { const a = G.allies[who], s = Sim.allyStage(a); return s ? `${who}-${a.path}-${s}` : who; };
@@ -95,6 +96,7 @@ export class Life {
         float fill=smoothstep(uAt.w,uAt.w*.2,r)*0.+step(r,uAt.w)*(.1+.22*noise(vec2(a*3.,r*6.-uT*2.)))*uS; float rune=uS*smoothstep(.05,.0,abs(r-uAt.w*.86))*step(.4,fract(a*3.2+uT*.12)); gl_FragColor=vec4(uK.rgb*(edge+fill+rune*.5)*uK.w,1.); }` })); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
     // thorns that burst from the ground
     const sp = new Geo().tube(curve([V(0, -0.4, 0), V(0.08, 0.7, 0), V(0.3, 1.7, 0)], 6), [0.24, 0.15, 0.004], { seg: 6, col: '#3a2540', col2: '#c8ff7a', glow: 0.22, ridge: 0.12 }).build();
+    reseed(214); this.dune = new THREE.Mesh(dune(new Geo(), { curve, rand }).build(), paint({ near: false, surf: 'alb*=.7+.6*noise(vO.xz*4.+vec2(0.,uT*3.));' })); this.dune.visible = false; this.dune.frustumCulled = false; scene.add(this.dune);
     this.spikes = new THREE.InstancedMesh(sp, paint({ near: false }), 90); this.spikes.frustumCulled = false; this.spikes.count = 0; scene.add(this.spikes); this.spikeList = [];
   }
   spark(x, y, z, n, k, { speed = 3, size = 0.16, life = 0.8, home = 0, up = 2 } = {}) {
@@ -114,14 +116,17 @@ export class Life {
     let near = null, best = 1e9; if (extra.foe) for (const n of G.nodes) { const d = Sim.dist(n, o); if (d < best) { best = d; near = n; } }
     const biting = extra.foe && sp < 0.3 && best < (k === 'hunger' ? 130 : 75) && !(o.hold > 0) || extra.fight && sp < 1.5; if (biting && near && extra.foe) v.h = lerpAngle(v.h, Math.atan2(wx(near.x) - x, wz(near.y) - z), Math.min(1, dt * 6));
     v.bite = biting ? v.bite + dt * 7 : 0; const lunge = biting ? Math.max(0, Math.sin(v.bite)) : 0; if (biting && extra.foe && Math.random() < dt * 5 && near) this.spark(x + Math.sin(v.h) * 1.2, ground(x, z) + 0.7, z + Math.cos(v.h) * 1.2, 2, [0.4, 1, 1], { speed: 2, size: 0.1, life: 0.5 });
-    v.up += ((o.under ? 0 : 1) - v.up) * Math.min(1, dt * 5); if (o.under && Math.random() < dt * 14) this.spark(x, ground(x, z) + 0.1, z, 2, [0.35, 0.2, 0.4], { speed: 1.6, size: 0.3, life: 0.6 });
-    v.size = SIZE[k] * (extra.scale || 1); v.top = TOP[k] || 2 + (HOVER[k] || 0); const fly = HOVER[k] || 0, y = ground(x, z) + fly * (0.9 + 0.12 * Math.sin(U.uT.value * 1.7 + v.x)) * (o.hold > 0 ? 0.35 : 1) - (1 - v.up) * (k === 'hunger' ? 12 : 2.2 + fly * 1.5); v.y = y;
+    v.up += ((o.under || k === 'scarab' && o.dig > 0 ? 0 : 1) - v.up) * Math.min(1, dt * (k === 'scarab' && o.dig > 0 ? 3 : 5)); if (o.under && Math.random() < dt * 14) this.spark(x, ground(x, z) + 0.1, z, 2, [0.35, 0.2, 0.4], { speed: 1.6, size: 0.3, life: 0.6 });
+    v.size = SIZE[k] * (extra.scale || 1); v.top = TOP[k] || 2 + (HOVER[k] || 0); const fly = HOVER[k] || 0, y = ground(x, z) + fly * (0.9 + 0.12 * Math.sin(U.uT.value * 1.7 + v.x)) * (o.hold > 0 ? 0.35 : 1) - (1 - v.up) * (k === 'hunger' ? 12 : k === 'scarab' ? 9 : 2.2 + fly * 1.5); v.y = y; if (k === 'scarab') v.over = (v.over || 0) + ((o.open > 0 ? 1 : 0) - (v.over || 0)) * Math.min(1, dt * 7);
     // a flash for each fresh blow, never for the steady harm of fire or thorns
     v.wait = Math.max(0, (v.wait || 0) - dt); v.flash = Math.max(0, (v.flash || 0) - dt * 3); if ((v.hp ?? o.hp) - o.hp > Math.min(40, (o.max || 100) * 0.03) && !v.wait) { v.flash = 0.6; v.wait = 0.6; } v.hp = o.hp;
     const wind = o.wind > 0 ? Math.sin(U.uT.value * 40) * 0.05 : 0;
-    this.herd(extra.form || k).add(x + wind, y, z, v.h, v.size, [v.ph, v.go, lunge + (o.wind > 0 ? -0.8 : 0), v.flash], [o.burn > 0 ? 1 : 0, o.hold > 0 ? 1 : 0, o.trait === 'shell' ? 1 : 0, 0]);
+    const back = v.over || 0; this.herd(extra.form || k).add(x + wind, y + Math.sin(back * Math.PI / 2) * v.size * 2.1, z, v.h, v.size, [v.ph, v.go, lunge + (o.wind > 0 ? -0.8 : 0), v.flash], [o.burn > 0 ? 1 : 0, o.hold > 0 ? 1 : 0, o.trait === 'shell' ? 1 : 0, 0], back > 0.01 ? back * Math.PI + Math.sin(U.uT.value * 9) * 0.07 * back : 0);
     return v;
   }
+
+  // the Dust Scarab on the move under the sand: the ground itself humps up and runs
+  wave(b, v, dt) { const d = this.dune, y = ground(v.x, v.z), k = 1 - v.up; d.visible = true; d.position.set(v.x, y - 1.6 + 1.7 * k + (b.rise ? 0.3 * Math.sin(U.uT.value * 30) : 0), v.z); d.rotation.y = v.h; d.scale.setScalar(1.35 + (b.rise ? 0.35 : 0)); if (Math.random() < dt * 40) this.spark(v.x + (Math.random() - 0.5) * 5, y + 0.6, v.z + (Math.random() - 0.5) * 5, 4, [0.5, 0.27, 0.14], { speed: 4, size: 0.55, life: 0.8 }); this.light(v.x, 3.5, v.z, 10, [0.8, 0.45, 0.2], 9); }
 
   herd(k) { return this.herds[k] || (this.herds[k] = new Herd(this.scene, k)); }
   // a companion at home on your tree: it stands, breathes and looks about
@@ -130,10 +135,10 @@ export class Life {
   finish() { for (const k in this.herds) this.herds[k].done(); }
 
   sync(G, dt) {
-    this.lights = []; this.nb = 0; this.nr = 0; this.rings.forEach(m => { m.visible = false; }); this.shake = Math.max(0, this.shake - dt * 2.5);
+    this.lights = []; this.nb = 0; this.nr = 0; this.rings.forEach(m => { m.visible = false; }); this.dune.visible = false; this.shake = Math.max(0, this.shake - dt * 2.5);
     const now = new Set(), t = U.uT.value;
     for (const b of G.beasts) {
-      now.add(b); const boss = Sim.BEASTS[b.k].boss, v = this.creature(b, b.k, G, dt, { foe: true, scale: b.lead ? 1.55 : b.rival ? 1.15 + 0.12 * b.rival.rank : 1 }); if (boss && b.dig > 0) { if (Math.random() < dt * 30) this.spark(v.x + (Math.random() - 0.5) * 6, ground(v.x, v.z) + 0.3, v.z + (Math.random() - 0.5) * 6, 4, [0.4, 0.22, 0.3], { speed: 4, size: 0.6, life: 0.9 }); } else if (boss) this.light(v.x, 3, v.z, 11, b.k === 'boss' ? [1.6, 0.5, 0.1] : ELEMENT[b.k].map(c => c * 0.9), 9); else if (b.burn > 0) this.light(v.x, 1, v.z, 5, [0.8, 0.3, 0.07], 3);
+      now.add(b); const boss = Sim.BEASTS[b.k].boss, v = this.creature(b, b.k, G, dt, { foe: true, scale: b.lead ? 1.55 : b.rival ? 1.15 + 0.12 * b.rival.rank : 1 }); if (boss && b.dig > 0 && b.k === 'scarab') this.wave(b, v, dt); else if (boss && b.dig > 0) { if (Math.random() < dt * 30) this.spark(v.x + (Math.random() - 0.5) * 6, ground(v.x, v.z) + 0.3, v.z + (Math.random() - 0.5) * 6, 4, [0.4, 0.22, 0.3], { speed: 4, size: 0.6, life: 0.9 }); } else if (boss) this.light(v.x, 3, v.z, 11, b.k === 'boss' ? [1.6, 0.5, 0.1] : ELEMENT[b.k].map(c => c * 0.9), 9); else if (b.burn > 0) this.light(v.x, 1, v.z, 5, [0.8, 0.3, 0.07], 3);
       else if (b.k !== 'gnaw') this.light(v.x, 1.4, v.z, 4.5, ELEMENT[b.k].map(c => c * 0.4), 1);
       if (b.wind > 0) { const at = b.aim || b, R = b.aim ? b.aim.r || Sim.BOSS.aim : Sim.BOSS.reach; this.ring(wx(at.x), wz(at.y), R * S, 1 - 0.0 * b.wind, COLORS.warn, 1.3, 1); this.ring(wx(at.x), wz(at.y), R * S, 1 - b.wind / (b.aim?.t || Sim.BOSS.warn), COLORS.warn, 0.9); }
     }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Geo, V, curve, reseed } from './shapes.js';
 import { solid } from './world.js';
+import { trophy } from './basin.js';
 import { ground, lift, U } from './look.js';
 
 const WOOD = '#5a3a4a', WOOD2 = '#8a5a56', LAMP = '#ffd27a', LEAF = ['#7fc23a', '#a8dc4a', '#4f9a35'];
@@ -39,6 +40,7 @@ function antlers(g) {
 
 // the White Wyrm's ice stands in a ring around your trunk; the Drowned King's crown circles it; the Roc's quills fan out of your leaves
 const TROPHY = {
+  basin: g => trophy(g, curve),
   glimmer: antlers,
   rime(g) { for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + 0.2, c = Math.cos(a), s = Math.sin(a), h = 0.9 + (i * 7 % 5) * 0.28; g.crystal(V(c * 2, -0.1, s * 2), V(c * 0.55, 1, s * 0.55), h * 1.3, 0.17, { col: i % 2 ? '#bfeaff' : '#6fb4dc', glow: 0.3, sides: 4 }); } },
   mire(g) { const pts = []; for (let i = 0; i <= 30; i++) { const a = i / 30 * 6.283; pts.push(V(Math.cos(a) * 1.75, 3.35 + 0.16 * Math.sin(a * 5), Math.sin(a) * 1.75)); } g.tube(pts, () => 0.13, { seg: 6, col: '#4a3a24', col2: '#4a3a24', bump: 0.2 }); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, c = Math.cos(a), s = Math.sin(a), h = i % 2 ? 0.55 : 0.95; g.tube(curve([V(c * 1.75, 3.35, s * 1.75), V(c * 2.1, 3.4 + h * 0.5, s * 2.1), V(c * 1.95, 3.4 + h, s * 1.95)], 5), [0.12, 0.08, 0.005], { seg: 5, col: '#4a3a24', col2: '#5affc0', glow: 0.35 }); } },
@@ -58,7 +60,7 @@ export class Grove {
     }
     // your tree stretches as it grows: homes ride up on a low bough, and what bosses left goes with the trunk and the crown
     const wide = 1 + U.uUp.value.y, HOLD = { trunk: 1, branch: 0.42, root: 0 }; for (const k in this.parts) this.up[k] = (lift(this.at[k].y) - this.at[k].y) * HOLD[k];
-    for (const [id, m] of this.worn) if (id === 'glimmer' || id === 'crag') { m.scale.setScalar(wide); m.position.y = lift(4.4) - 4.4 * wide; } else if (id === 'mire') { const k = 1 + U.uUp.value.z; m.scale.set(k, 1, k); m.position.y = lift(3.35) - 3.35; }
+    for (const [id, m] of this.worn) if (id === 'glimmer' || id === 'crag') { m.scale.setScalar(wide); m.position.y = lift(4.4) - 4.4 * wide; } else if (id === 'basin') { const k = 1 + U.uUp.value.z; m.scale.set(k, 1, k); } else if (id === 'mire') { const k = 1 + U.uUp.value.z; m.scale.set(k, 1, k); m.position.y = lift(3.35) - 3.35; }
     // a new home springs up from where it stands
     for (const k in this.parts) { const u = this.pop[k] = Math.min(1, (this.pop[k] ?? 1) + dt * 1.6), e = Math.max(0.01, 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2), p = this.at[k]; this.parts[k].scale.setScalar(e); this.parts[k].position.copy(p).multiplyScalar(1 - e); this.parts[k].position.y += this.up[k]; if (k === 'trunk') this.parts[k].position.z += this.at[k].z * U.uUp.value.z; }
     // whoever is at home, and in the Grove view also those with nowhere to live yet

@@ -113,7 +113,7 @@
     if (!MOMENTS[id] || c[id]) return false; c[id] = way; return true;
   }
   // for the page that tells your story so far
-  const TOLD = { evolve1: 'Your first evolution', glimmer: 'The Hollow Stag', rime: 'The White Wyrm', mire: 'The Drowned King', crag: 'The Storm Roc', evolve3: 'Your last evolution', eve: 'Before the Old Hunger' };
+  const TOLD = { evolve1: 'Your first evolution', glimmer: 'The Hollow Stag', rime: 'The White Wyrm', mire: 'The Drowned King', crag: 'The Storm Roc', basin: 'The Dust Scarab', evolve3: 'Your last evolution', eve: 'Before the Old Hunger' };
   const story = G => Object.keys(MOMENTS).filter(id => of(G).c[id]).map(id => ({ title: TOLD[id], words: MOMENTS[id].ask[of(G).c[id]][0], perk: PERKS[perkOf(id, of(G).c[id])] }));
 
   // ---------- what the perks do ----------

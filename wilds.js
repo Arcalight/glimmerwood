@@ -223,7 +223,7 @@ export function wilds({ Geo, curve, rand, reseed, fur, leg, eye, strands }) {
       return [[tuft(18, 0.55, 0.36, 0.028, '#2c1e16', '#a07838'), 280, 0.7, 1.5], [slate, 70, 0.6, 1.5], [brush, 75, 0.8, 1.5], [stones(PILE, '#15111a', '#4a3c3e', ['#2e2a1c', '#6a6234']), 55, 0.5, 1.4]];
     }
   };
-  return { NEW, MORE, tree: (k, leaf, zone, far) => { reseed(300 + k * 47); const g = new Geo(); WOODS[zone](g, k, leaf, far); return g.build(); }, floor: zone => FLOORS[zone]() };
+  return { NEW, MORE, tree: (k, leaf, zone, far) => { reseed(300 + k * 47); const g = new Geo(); WOODS[zone](g, k, leaf, far); return g.build(); }, floor: zone => FLOORS[zone](), tuft, stones, PILE, WOODS };
 }
 
 // ---------- added to the ground shader, close to you only ----------

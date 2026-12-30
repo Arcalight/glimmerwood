@@ -26,8 +26,9 @@ export function makePanels(game) {
     game.stage(place); if (!same) { box.style.pointerEvents = 'none'; setTimeout(() => { box.style.pointerEvents = ''; }, 300); }
   }
   // ---------- the World Tree: the ending, and what comes after ----------
-  const World = Sim.World, PLACE = { rime: 'the ice', mire: 'the mire', crag: 'the crag' };
+  const World = Sim.World, PLACE = { rime: 'the ice', mire: 'the mire', crag: 'the crag', basin: 'the basin' };
   const worldOpen = G => World.open(G) || !!G.world || !!(G.others && G.others.length), worldDue = G => (World.ready(G) || World.late(G)) && !World.busy(G) && G.zone === 'glimmer';
+  const spare = G => World.left(G).length - World.NEED; // trees that come by themselves at the end
   function worldTab(b) {
     const G = game.G, f = G.finale, call = id => { box.hidden = true; if (World.call(G, id)) { game.say(id === 'glimmer' ? 'Your oldest roots wake. Every beast in the wood can feel it.' : World.TREES[id].say); close(); } else grove('world'); };
     if (World.busy(G)) { p(b, 'It has begun. Hold on.'); main(b, 'Go back'); return; }
@@ -36,7 +37,7 @@ export function makePanels(game) {
     else if (World.open(G) && G.stage < 3) p(b, `The trees you left behind can grow together into one, once your first tree has reached its last evolution. That is at level ${GATES[2]}.`);
     else if (World.open(G) && !G.world) {
       p(b, '“They can hear me. All of them, through the ground.”', 'q'); p(b, 'The seven old trees stood apart and kept their water. Yours can grow together into one, the World Tree, and share it out until every spring runs again. First your own roots reach out, then you call the others home. The Old Hunger will smell it and send beasts from every side. Hold them off while each tree arrives.');
-      p(b, `${G.lvl < 16 ? 'You begin at level 16, on the strength of the others. ' : ''}${World.left(G).length > 3 ? 'You hold every zone, so a fourth tree will come when you need it most. ' : 'Take the last zone as well and a fourth tree will come to help. '}Losing costs a tenth of what you carry, and no tree that has joined you.`, 'hint'); main(b, 'Begin', () => call('glimmer'));
+      p(b, `${G.lvl < 16 ? 'You begin at level 16, on the strength of the others. ' : ''}${spare(G) > 0 ? `You hold more zones than you need, so ${spare(G) > 1 ? 'the other trees' : 'a fourth tree'} will come when you need help most. ` : 'Take another zone as well and its tree will come to help. '}Losing costs a tenth of what you carry, and no tree that has joined you.`, 'hint'); main(b, 'Begin', () => call('glimmer'));
     } else if (World.open(G) && World.toCall(G)) {
       line(b, `${G.world.trees.length} of ${World.NEED + 1} joined`, 'Choose who comes next'); for (const id of World.left(G)) { const c = el('div', 'card', `<b>The tree from ${PLACE[id]}</b><p>Its gift: ${World.TREES[id].gift.toLowerCase().replace(/^./, x => x.toUpperCase())} Its own beasts will follow it: ${World.TREES[id].kinds.map(k => BEASTS[k].name.toLowerCase()).join(', ')}.</p>`); b.append(c); btn(c, `Call it${f?.kept?.zone === id ? `<small>${Math.round(f.kept.p * 100)}% of the way already</small>` : ''}`, () => call(id), { cls: 'main' }); }
       btn(b, 'Not yet', close, { cls: 'mid' });
@@ -114,7 +115,7 @@ export function makePanels(game) {
       'The Grove tab is your own tree, up close. Build homes there, and a companion that stays behind can gather, scout or guard from one.',
       'A badly hurt beast may run. If it gets away, or fells your trunk, it comes back with a name, stronger, and worth far more. Snare stops a runner.',
       `Somewhere out there is ${boss.name.replace(/^The /, 'the ')}. Only your ${Sim.BOSS.points} nearest towers can reach it, and you do full harm from level ${Sim.BOSS.full}. A red circle warns you of its attacks: Snare it to stop them. ${ELEMENTS[boss.elem].warn}`,
-      ...(zone.land ? [zone.land] : []), `Beating the Hollow Stag opens the way to three more zones. Take any ${NEEDED}, in any order. A new sprout starts small, and keeps your skills, crystal changes and companions.`,
+      ...(zone.land ? [zone.land] : []), `Beating the Hollow Stag opens the way to ${CHOICES.length === 4 ? 'four' : CHOICES.length} more zones. Take any ${NEEDED}, in any order. A new sprout starts small, and keeps your skills, crystal changes and companions.`,
       `With Glimmerwood and any ${Sim.World.NEED} other zones won, your trees can join into the World Tree. Begin it in the Grove, whenever you like. Losing costs you a little, and nothing that has joined you is ever lost.`,
       'Now and then a stronger attack gathers at a zone you have won and left. Go back to beat it for a good reward, or leave it to the towers you built there. The zone stays yours either way, and time only counts while you play.',
       'Your tree is saved on this device as you play.'
@@ -331,7 +332,7 @@ export function makePanels(game) {
   }
 
   // ---------- moments ----------
-  const ALLY_LINES = { hop: 'A quick little hunter.', shell: 'A slow, stubborn shell. Beasts go for it first.', moth: 'A pale moth that drifts after trouble.', kit: 'A sharp-toothed kit, fast and fierce.', mud: 'A patient digger, hard to hurt.', crag: 'A sure-footed kid that charges whatever comes close.' };
+  const ALLY_LINES = { skip: 'All ears and hind legs. It hears trouble before you do.', hop: 'A quick little hunter.', shell: 'A slow, stubborn shell. Beasts go for it first.', moth: 'A pale moth that drifts after trouble.', kit: 'A sharp-toothed kit, fast and fierce.', mud: 'A patient digger, hard to hurt.', crag: 'A sure-footed kid that charges whatever comes close.' };
   const told = {
     gate: () => show(() => shape('form')),
     crystal: r => show(() => info(`${RES[r]}s`, ['“Something in these is alive. I could take it in, or give it to a friend.”', `Gather them by growing a branch beside them, once the guards are gone. ${{ ember: 'Ember pushes toward fire.', tide: 'Tide pushes toward water and healing.', frost: 'Frost pushes toward ice that holds beasts still.', storm: 'Storm pushes toward lightning.' }[r]}`])),
@@ -341,7 +342,7 @@ export function makePanels(game) {
     won: () => { const G = game.G, next = [() => scene(G.zone), () => newGraft(`${BEASTS[ZONES[G.zone].boss].name} leaves something behind: ${Traits.TRAITS[G.zone].name}.`)];
       if (G.zone === 'glimmer') next.push(() => zones());
       else {
-        const zone = ZONES[G.zone], n = Sim.taken(G), left = NEEDED - n, more = left > 0 ? `${left} more ${left > 1 ? 'zones' : 'zone'} will be enough. Choose where on the Grove tab, under Travel.` : n === NEEDED ? 'You hold enough of the wild. Back in Glimmerwood, the trees you left can grow together into one. Take the last zone first and they will be stronger for it.' : 'Every zone is yours. Back in Glimmerwood, all of your trees can grow together into one.';
+        const zone = ZONES[G.zone], n = Sim.taken(G), left = NEEDED - n, more = left > 0 ? `${left} more ${left > 1 ? 'zones' : 'zone'} will be enough. Choose where on the Grove tab, under Travel.` : n < CHOICES.length ? 'You hold enough of the wild. Back in Glimmerwood, the trees you left can grow together into one. Every other zone you take first makes them stronger.' : 'Every zone is yours. Back in Glimmerwood, all of your trees can grow together into one.';
         next.push(() => info(`${zone.name} is yours`, [`${treeName()}, ${Math.round(G.t / 60)} minutes in all, ${G.falls} ${G.falls === 1 ? 'fall' : 'falls'}.`, more], 'See my grove'), () => grove(Sim.World.open(G) ? 'world' : 'homes'));
       }
       box.hidden = true; busy = true; game.fall(() => { busy = false; queue.unshift(...next.slice(1)); next[0](); });

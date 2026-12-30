@@ -29,7 +29,7 @@ export class Puppet {
     this.bones = []; this.by = {}; const bone = (name, parent, at, loose = 0) => { const b = { name, i: this.bones.length, parent: this.by[parent], at: v(...at), loose, a: [0, 0, 0], s: [0, 0, 0], to: [0, 0, 0], m: new THREE.Matrix4(), free: null }; this.bones.push(b); return this.by[name] = b; };
     for (const b of D.bones) bone(...b);
     // a leg is two bones that reach from the hip to wherever the foot stands
-    this.legs = Object.entries(D.legs || {}).map(([name, L]) => { const a = bone(name, L.on, L.hip), b = bone(name + '2', name, L.knee), F = v(...L.foot), hip = a.at, knee = b.at; a.isLeg = b.isLeg = true; return { name, a, b, F, l1: hip.distanceTo(knee), l2: knee.distanceTo(F), d1: knee.clone().sub(hip).normalize(), d2: F.clone().sub(knee).normalize(), bend: v(0, 0, L.bend || 1), off: [0, 0, 0], sp: [0, 0, 0], to: [0, 0, 0] }; });
+    this.legs = Object.entries(D.legs || {}).map(([name, L]) => { const a = bone(name, L.on, L.hip), b = bone(name + '2', name, L.knee), F = v(...L.foot), hip = a.at, knee = b.at; a.isLeg = b.isLeg = true; return { name, a, b, F, l1: hip.distanceTo(knee), l2: knee.distanceTo(F), d1: knee.clone().sub(hip).normalize(), d2: F.clone().sub(knee).normalize(), bend: L.pole ? v(...L.pole) : v(0, 0, L.bend || 1), off: [0, 0, 0], sp: [0, 0, 0], to: [0, 0, 0] }; });
     const P = src.attributes.position, W = src.attributes.aW, G = src.attributes.aG, C = src.attributes.aC, N = P.count, I = new Float32Array(N * 4), K = new Float32Array(N * 4);
     for (let i = 0; i < N; i++) {
       const w = D.bind({ x: P.getX(i), y: P.getY(i), z: P.getZ(i), leg: W.getX(i), ph: W.getY(i), head: W.getZ(i), tail: W.getW(i), glow: G.getX(i), red: C.getX(i) > C.getY(i) }).filter(q => q[1] > 0.001).sort((a, b) => b[1] - a[1]).slice(0, 3), sum = w.reduce((a, q) => a + q[1], 0);
@@ -45,6 +45,10 @@ export class Puppet {
     Object.assign(this, { x: at.x, z: at.z, h: at.h, size: at.size, ph: at.ph || 0, go: at.go || 0, bite: at.lunge || 0, side, t: 0, hit: 0.5 }); this.gy = ground(at.x, at.z); this.hover = (at.y - this.gy) / at.size;
     for (const b of this.bones) { b.a.fill(0); b.s.fill(0); b.free = null; } for (const l of this.legs) { l.off.fill(0); l.sp.fill(0); } this.pos.fill(0); this.ps.fill(0);
     this.m.setMatrixAt(0, new THREE.Matrix4().compose(v(at.x, this.gy, at.z), new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), at.h), v(at.size, at.size, at.size))); this.m.instanceMatrix.needsUpdate = true; this.world = new THREE.Matrix4(); this.m.getMatrixAt(0, this.world); this.u.uGy.value = this.gy; this.step(0); this.m.visible = true;
+  }
+  // begin partway, with every part already where its keys have it by then
+  skip(t) {
+    const { D } = this, S = this.side; this.t = t; for (const b of this.bones) if (!b.isLeg) { track(D.turn[this.twin(b.name)], t, b.a); b.a[1] *= S; b.a[2] *= S; } track(D.pos, t, this.pos); this.pos[0] *= S; for (const l of this.legs) { track(D.feet?.[this.twin(l.name)], t, l.off); l.off[0] *= S; } this.hover = 0; this.step(0);
   }
   // a part's own keys, or its twin's when mirrored
   twin(n) { return this.side > 0 ? n : n.replace(/[LR](?=2?$)/, c => (c === 'L' ? 'R' : 'L')); }

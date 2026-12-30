@@ -25,7 +25,7 @@ export const U = {
   uMoon: { value: new THREE.Vector3(0.55, 0.42, -0.72).normalize() }, uFade: { value: 0 }, uGhost: { value: 0 }, uUp: { value: new THREE.Vector4() }, uPeek: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uNear: { value: new THREE.Vector2(7, 15) }
 };
 // Move the colours toward a place: all at once, or a little each frame. The land itself only changes with settle().
-const PARTS = { uAmb: 'amb', uMist: 'mist', uSky: 'sky', uCloud: 'cloud', uFog: 'fog', uMoonC: 'moon', uDisc: 'disc', uRimC: 'rim', uTint: 'tint' }, KIND = { glimmer: [0, 0, 0], rime: [1, 0, 0], mire: [0, 1, 0], crag: [0, 0, 1] };
+const PARTS = { uAmb: 'amb', uMist: 'mist', uSky: 'sky', uCloud: 'cloud', uFog: 'fog', uMoonC: 'moon', uDisc: 'disc', uRimC: 'rim', uTint: 'tint' }, KIND = { glimmer: [0, 0, 0], rime: [1, 0, 0], mire: [0, 1, 0], crag: [0, 0, 1], basin: [0, 0, 1] };
 export function tintTo(id, k = 1) {
   const P = PLACES[id], go = (v, c) => { v.x += (c[0] - v.x) * k; v.y += (c[1] - v.y) * k; v.z += (c[2] - v.z) * k; };
   for (const u in PARTS) { const c = P[PARTS[u]]; U[u].value.forEach((v, i) => go(v, U[u].value.length > 1 ? c[i] : c)); } go(U.uPlace.value, KIND[id] || KIND.glimmer);
