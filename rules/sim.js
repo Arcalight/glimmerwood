@@ -564,12 +564,12 @@ var Sim = (() => {
     const reachG = has(G, 'vines') ? 140 : 70;
     for (const d of G.deposits) {
       if (!d.found) continue;
-      const reachOf = n => n.job === 'harvest' && !n.off ? reachG + 90 : reachG;
+      const reachOf = n => n.job === 'harvest' && !n.off && !n.wet ? reachG + 90 : reachG;
       const near = d.near = grown.some(n => dist(n, d) < reachOf(n)); // 3D version only: near is kept, to draw it as yours
       if (d.k === 'sap') { if (near && !d.tapped) G.events.push(['say', 'Your branch taps a sap spring. Sap flows faster.']); d.tapped = near; continue; }
       if (d.k === 'lamp') { d.tapped = near; continue; } // 3D version only: a lantern cap (under.js)
       if (d.left < holds(d.k)) { d.regrow = (d.regrow || 0) + dt; if (d.regrow > regrows(d.k)) { d.regrow = 0; d.left++; } }
-      d.busy = near && d.left > 0 && !G.beasts.some(b => dist(b, d) < 80);
+      d.busy = near && d.left > 0 && !d.wet && !G.beasts.some(b => dist(b, d) < 80);
       const numb = !grown.some(n => !n.cold && dist(n, d) < reachOf(n)), reaped = grown.some(n => n.job === 'harvest' && !n.off && dist(n, d) < reachOf(n));
       if (d.busy && (d.t += dt * (has(G, 'vines') ? 2 : 1) * (1 + 0.25 * homeStrength(G, 'root')) * (PAIR(d.k) >= 0 ? 1 + crystalKnack(G) : 1) * (numb ? 0.5 : 1) * (reaped ? 2.5 : 1)) > 1.6) { d.t = 0; d.left--; if (d.k === 'amber') Siege.earn(G, 1); else G.res[d.k]++; gain(G, 3); G.fx.push({ k: 'got', x: d.x, y: d.y, r: d.k, t: 1.2 }); }
     }
@@ -632,7 +632,7 @@ var Sim = (() => {
         if (a.path === 'storm') { const other = G.beasts.find(b => b !== foe && !b.gone && dist(b, foe) < 130); if (other) { hurt(G, other, q.dps * (1 + 0.6 * s) * dt * 2 * mult); if (Math.random() < dt * 4) G.fx.push({ k: 'bolt', x: foe.x, y: foe.y, x2: other.x, y2: other.y, t: 0.15 }); } }
         hurt(G, foe, q.dps * (1 + 0.1 * (G.lvl - 1)) * (1 + 0.9 * s) * (1 + 0.12 * a.honey) * (has(G, 'bond') ? 1.7 : 1) * companionPower(G) * mult * dt); }
       if (post && !foe) a.hp = Math.min(allyMax(G, k), a.hp + allyMax(G, k) * 0.05 * dt);
-      if ((k === 'hop' || k === 'mud' || k === 'skip') && a.path === 'tide') { G.hp = Math.min(maxHp(G), G.hp + 3 * s * dt); G.nodes.forEach(n => { if (dist(n, a) < 150) n.hp = Math.min(nodeMax(G, n), n.hp + 8 * s * dt); }); }
+      if ((k === 'hop' || k === 'mud' || k === 'skip' || k === 'pip') && a.path === 'tide') { G.hp = Math.min(maxHp(G), G.hp + 3 * s * dt); G.nodes.forEach(n => { if (dist(n, a) < 150) n.hp = Math.min(nodeMax(G, n), n.hp + 8 * s * dt); }); }
       if (k === 'shell' && a.path === 'ember') G.beasts.forEach(b => { if (dist(a, b) < 60 + 25 * s) { b.burn = 1; hurt(G, b, 9 * s * dt); } });
       if (k === 'shell' && a.path === 'tide') G.beasts.forEach(b => { if (dist(a, b) < 90 + 35 * s) b.slow = 0.5; });
     }
@@ -726,7 +726,7 @@ var Sim = (() => {
     G.events.push(['fell']);
   }
 
-  const reach = (G, n) => thornRange(G, n.id) + Siege.gunOf(n).range; // 3D version only: how far a tower or your trunk strikes, to draw it
+  const reach = (G, n) => thornRange(G, n.id) + (Siege.GUNS[n.job]?.range ?? Siege.gunOf(n)?.range ?? 0); // 3D version only: how far a tower or your trunk strikes, to draw it
   const flowOf = d => (d.tapped ? 0.9 : 0); // 3D version only: what one spring gives a second; wells in the Parched Basin differ (basin.js)
   return { reveal, STORIES, flowOf, thornDamage, vigor, own, force, joined, grown3, reach, Siege, setJob, hooks, guard, gain, hurt, W, H, CELL, TRUNK, TYPES, GATES, EVOLVE_COST, CHANGE_COST, BOON_MAX, boon, canAfford, evolve, changeType, takeBoon, evolveDue, evolveReady, nodeMax, team, ZONES, CHOICES, NEEDED, stateOf, wonIn, taken, opened, HOMES, HOME_COST, SHAPES, PAIR, upgrade, travel, conquered, homeStrength, build, settle, BEASTS, RES, SKILLS, ALLIES, TREE_PATHS, TREE_STEPS, ALLY_STEPS, POWERS, dist, fresh, step, sprout, tip, cast, learn, feedAlly, feedTree, powers, aims, radius, cooldown, maxHp, nodeHp, segMax, sapMax, sapRate, cost, thornRange, xpNeed, pierce, BOSS, ELEMENTS, isSeen, allyStage, allyName, allyMax, allySlots, learnable, allLearned, canBuild };
 })();

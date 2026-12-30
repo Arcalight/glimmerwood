@@ -1,6 +1,6 @@
 // The place itself: ground, grass, wood, treasures, your tree and its branches.
 import * as THREE from 'three';
-import { U, paint, SWAY, STRETCH, lift, S, wx, wz, ground, sky, settle, COLS, ROWS, HALF } from './look.js';
+import { U, COMMON, paint, SWAY, STRETCH, lift, S, wx, wz, ground, sky, settle, COLS, ROWS, HALF } from './look.js';
 import { PLACES } from './places.js';
 import { Ending } from './ending.js';
 import { plan, landed, bend, grip, tint, drink, REACHES, SWALLOW, GLOW } from './landing.js';
@@ -8,6 +8,7 @@ import { Geo, V, curve, rand, reseed, heroTree, forestTree, old } from './shapes
 import { LITTER } from './growth.js';
 import { GROUND } from './wilds.js';
 import { SOIL as DRY, skyline, underfoot as roots, well, water } from './basin.js';
+import { SOIL as SALT, skyline as stacks, underfoot as snail, makeSea, moveSea } from './shore.js';
 import { SOIL as DEEP, skyline as cavern, underfoot as caps, lantern, flame } from './under.js';
 
 const LIGHT = { none: [0.1, 0.95, 1], ember: [1, 0.5, 0.12], tide: [0.12, 0.6, 1.15] };
@@ -18,6 +19,7 @@ const at = (o, x, z, y = 0) => { o.position.set(x, ground(x, z) + y, z); return 
 // What the soil of each place adds on top of its colours: wind-packed snow, standing water, or slate split by old lightning.
 const SOIL = {
   basin: DRY,
+  shore: SALT,
   under: DEEP,
   glimmer: LITTER,
   rime: `float drift=smoothstep(.42,.6,fbm(vW.xz*vec2(.1,.24)+3.)); alb=mix(alb,vec3(.27,.4,.54),drift*.75); em+=vec3(.5,.8,1.)*step(.986,hash(floor(vW.xz*7.)))*(.5+.5*sin(uT*1.7+hash(floor(vW.xz*7.))*900.))*.5*drift;
@@ -61,7 +63,7 @@ export class World {
     const io = new Float32Array(blades * 4); for (let i = 0; i < io.length; i++) io[i] = Math.random(); blade.setAttribute('iO', new THREE.InstancedBufferAttribute(io, 4));
     const grass = new THREE.Mesh(blade, paint({ vlit: true, leafy: true, near: false, side: THREE.DoubleSide, vhead: `attribute vec4 iO; const float TILE=${q.tile.toFixed(1)};`, surf: 'rimK=0.;', world: `
       vec2 c=mod(iO.xy*TILE-uFocus.xz,TILE)-TILE*.5+uFocus.xz; float far=length(c-uFocus.xz)/(TILE*.5);
-      float tall=(.35+iO.w*.55)*(.55+.9*noise(c*.35))${zone === 'glimmer' ? '*(.35+.95*smoothstep(.38,.6,noise(c*.14+2.)))' : ''}*smoothstep(1.,.75,far)*smoothstep(1.3,3.4,length(c))*${T.tall.toFixed(2)}${zone === 'mire' ? '*(1.-pool(c)*.97)' : ''};
+      float tall=(.35+iO.w*.55)*(.55+.9*noise(c*.35))${zone === 'glimmer' ? '*(.35+.95*smoothstep(.38,.6,noise(c*.14+2.)))' : ''}*smoothstep(1.,.75,far)*smoothstep(1.3,3.4,length(c))*${T.tall.toFixed(2)}${zone === 'mire' ? '*(1.-pool(c)*.97)' : zone === 'shore' ? '*smoothstep(-.14,.12,ground(c)/uHill)' : ''};
       float a=iO.z*6.283; vec2 dir=vec2(cos(a),sin(a)); float gust=noise(c*.16+vec2(uT*.55,uT*.2))-.35;
       vec2 bend=(vec2(.55,.25)*gust+dir.yx*.3+vec2(sin(uT*2.2+iO.x*40.))*.05)*position.y*position.y*tall;
       w=vec4(c.x+dir.x*position.x*${wide}+bend.x,ground(c)+position.y*tall-.03,c.y+dir.y*position.x*${wide}+bend.y,1.);
@@ -99,15 +101,17 @@ export class World {
     for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = rand(150, 235), h = rand(14, 40); far.ball(V(Math.cos(a) * r, -6, Math.sin(a) * r), [rand(35, 60), zone === 'mire' ? h * 0.5 : h, rand(30, 50)], { seg: 14, col: L.far[0], bump: 0.14 });
       const x = Math.cos(a + 0.14) * r, z = Math.sin(a + 0.14) * r; // peaks of ice, drowned giants, or leaning horns of rock
       if (zone === 'rime') far.tube([V(x, -8, z), V(x + rand(-4, 4), h * 1.2, z), V(x + rand(-8, 8), h * 2.3, z)], [rand(20, 32), 11, 0.3], { seg: 6, col: L.far[0], col2: L.far[2], bump: 0.12 });
+      if (zone === 'shore') stacks(far, x, z, h, i, L, { curve, rand });
       if (zone === 'basin') skyline(far, x, z, h, i, L, { curve, rand }); if (zone === 'under') cavern(far, x, z, h, i, L, { curve, rand });
       if (zone === 'crag') { const t = rand(-22, 22); far.tube(curve([V(x, -8, z), V(x + t * 0.2, h, z), V(x + t, h * 2.6, z)], 6), [rand(12, 20), 9, 0.4], { seg: 6, col: L.far[0], col2: L.far[1], bump: 0.2 }); }
       if (zone === 'mire') { far.tube(curve([V(x, -4, z), V(x + 3, h * 1.1, z), V(x - 2, h * 2, z)], 7), u => 7 * (1 - 0.55 * u) + 9 * (1 - u) ** 6, { seg: 8, col: L.far[0], col2: L.far[1], ridge: 0.15 }); far.ball(V(x, h * 2.1, z), [rand(20, 34), rand(5, 8), rand(20, 30)], { seg: 10, col: L.far[2], bump: 0.2 }); for (let j = 0; j < 4; j++) { const b = j * 1.6 + i, X = x + Math.cos(b) * 17, Z = z + Math.sin(b) * 17; far.tube([V(X, h * 2, Z), V(X, h * 2 - rand(14, 24), Z)], [1.1, 0.1], { seg: 4, col: L.far[1] }); } } }
-    if (zone !== 'mire' && zone !== 'basin' && zone !== 'under') for (const [x, y, z, s] of [[-105, 34, -150, 1.4], [70, 44, -190, 1.8], [120, 26, -110, 1], [-60, 52, -215, 1.2], [-140, 40, -60, 1.1], [90, 40, 170, 1.5], [-110, 30, 140, 1.3], [165, 48, 40, 1.2]]) {
+    if (zone !== 'mire' && zone !== 'basin' && zone !== 'under' && zone !== 'shore') for (const [x, y, z, s] of [[-105, 34, -150, 1.4], [70, 44, -190, 1.8], [120, 26, -110, 1], [-60, 52, -215, 1.2], [-140, 40, -60, 1.1], [90, 40, 170, 1.5], [-110, 30, 140, 1.3], [165, 48, 40, 1.2]]) {
       far.ball(V(x, y, z), [15 * s, 2.2 * s, 10 * s], { seg: 12, col: L.far[1], bump: 0.15 }); far.tube([V(x, y, z), V(x + s, y - 5 * s, z), V(x - s, y - 13 * s, z)], [12 * s, 7 * s, 0.3], { seg: 9, col: L.far[1], bump: 0.2 });
       for (let i = 0; i < 6; i++) { const p = V(x + rand(-9, 9) * s, y + 4 * s, z + rand(-4, 4) * s); far.ball(p, rand(1.4, 2.8) * s, { seg: 7, col: L.far[2], bump: 0.2 }); }
       far.tube([V(x + 4 * s, y - 1, z + 8 * s), V(x + 4 * s, y - 32 * s, z + 8 * s)], [0.5 * s, 0.9 * s], { seg: 5, col: L.far[3], glow: 0.22 });
     }
     const hills = new THREE.Mesh(far.build(), solid); hills.frustumCulled = false; F.add(hills);
+    this.sea = zone === 'shore' ? makeSea({ U, COMMON }) : null; if (this.sea) F.add(this.sea);
 
     // banks of mist where your branches have not reached
     const mg = new THREE.InstancedBufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); mg.setIndex([0, 1, 2, 1, 3, 2]);
@@ -223,7 +227,7 @@ export class World {
   }
 
   sync(G, t, dt) {
-    this.hero(G, t, dt); this.ending.sync(G, t, dt); this.mistEdge(G);
+    this.hero(G, t, dt); this.ending.sync(G, t, dt); this.mistEdge(G); if (this.sea) moveSea(this.sea, G, dt);
     const live = new Set(G.nodes.map(n => n.id));
     for (const [id, b] of this.branches) if (!live.has(id)) { this.fell(b); this.branches.delete(id); }
     const wood = G.nodes.map(n => n.id).join() + '/' + G.deposits.length; if (wood !== this.wood) { this.wood = wood; this.ways = plan(G); }
@@ -242,7 +246,7 @@ const claimed = () => { // five roots curling in, tipped with green light
 };
 // small things underfoot, never bright enough to be taken for something to gather
 function underfoot(zone) {
-  const g = new Geo(); if (zone === 'basin') return roots(g, curve); if (zone === 'under') return caps(g);
+  const g = new Geo(); if (zone === 'basin') return roots(g, curve); if (zone === 'shore') return snail(g, curve); if (zone === 'under') return caps(g);
   if (zone === 'rime') { for (const [x, z, h, t] of [[0, 0, 0.75, 0.1], [0.16, 0.1, 0.5, 0.5], [-0.14, 0.06, 0.42, -0.45]]) g.crystal(V(x, -0.08, z), V(t, 1, t * 0.6), h, 0.08, { col: '#2f5a80', sides: 4 }); }
   else if (zone === 'mire') { for (const [x, z, h] of [[0, 0, 1.15], [0.12, 0.08, 0.85], [-0.1, 0.1, 0.95]]) { g.tube([V(x, -0.1, z), V(x * 1.5, h, z)], [0.022, 0.014], { seg: 4, col: '#2c4a20' }); g.tube([V(x * 1.5, h - 0.05, z), V(x * 1.52, h + 0.24, z)], [0.05, 0.045], { seg: 5, col: '#4a3218' }); } }
   else if (zone === 'crag') { for (let i = 0; i < 5; i++) { const a = i * 1.257; g.tube(curve([V(0, -0.05, 0), V(Math.cos(a) * 0.16, 0.26, Math.sin(a) * 0.16), V(Math.cos(a) * 0.38, 0.34 + (i % 2) * 0.16, Math.sin(a) * 0.38)], 3), [0.03, 0.02, 0.003], { seg: 4, col: '#3a2620', col2: '#7a5a34' }); } }

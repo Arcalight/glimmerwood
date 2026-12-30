@@ -16,7 +16,7 @@ var Defense = (() => {
     trunk: { range: 0, dmg: 1, every: 1 }, post: { range: 30, dmg: 1.25, every: 1 },
     dart: { range: 10, dmg: 1.6, every: 1 }, watch: { range: 150, dmg: 3.4, every: 2, pierce: true }, pod: { range: 20, dmg: 1, every: 2, splash: 75 }
   };
-  const gunOf = n => !n.id ? GUNS.trunk : n.post ? GUNS.post : (!n.off && GUNS[n.job]) || null;
+  const gunOf = n => !n.id ? GUNS.trunk : n.post ? GUNS.post : (!n.off && !(n.wet && n.job !== 'watch') && GUNS[n.job]) || null; // 3D version only: wet is a branch point under the sea (shore.js), where only watchtowers stand clear
   // the answers beasts have learned. wave: first wave that brings it
   const TRAITS = {
     chew: { name: 'Chewer', icon: '🦷', wave: 2, warn: 'Chewers go for your towers and bite through branches fast.' },
@@ -189,7 +189,7 @@ var Defense = (() => {
   // thorn traps work on every beast that wanders in, wave or not
   function traps(G, dt, api) {
     for (const n of G.nodes) {
-      if (n.job !== 'thorn' || n.off || n.g < 1 || n.ice > 0) continue;
+      if (n.job !== 'thorn' || n.off || n.wet || n.g < 1 || n.ice > 0) continue;
       n.snap = (n.snap || 0) - dt;
       for (const b of G.beasts) {
         if (b.gone || Math.hypot(b.x - n.x, b.y - n.y) > TRAP) continue;

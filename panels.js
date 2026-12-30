@@ -26,7 +26,7 @@ export function makePanels(game) {
     game.stage(place); if (!same) { box.style.pointerEvents = 'none'; setTimeout(() => { box.style.pointerEvents = ''; }, 300); }
   }
   // ---------- the World Tree: the ending, and what comes after ----------
-  const World = Sim.World, PLACE = { rime: 'the ice', mire: 'the mire', crag: 'the crag', basin: 'the basin', under: 'the cavern' };
+  const World = Sim.World, PLACE = { rime: 'the ice', mire: 'the mire', crag: 'the crag', basin: 'the basin', under: 'the cavern', shore: 'the shore' };
   const worldOpen = G => World.open(G) || !!G.world || !!(G.others && G.others.length), worldDue = G => (World.ready(G) || World.late(G)) && !World.busy(G) && G.zone === 'glimmer';
   const spare = G => World.left(G).length - World.NEED; // trees that come by themselves at the end
   function worldTab(b) {
@@ -306,12 +306,13 @@ export function makePanels(game) {
     const on = want || now || (full(last) ? 'dart' : last), J = Defense.JOBS[on], poor = G.sap < Defense.SAP, bill = billWith(n, on), cost = Defense.upkeep(G);
     panel(now ? Defense.JOBS[now].name : 'What should grow here?', b => {
       const r = el('div', 'tiles'); b.append(r);
-      for (const job in Defense.JOBS) { const K = Defense.JOBS[job], e = btn(r, `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill-rule="evenodd" d="${ICON[job]}" fill="${K.col}"/></svg>${K.name}<small>${job === now ? (n.off ? 'Asleep' : '✓ Here now') : full(job) ? 'All in use' : Defense.KINDS[K.kind]}</small>`, () => jobs(id, job), { cls: `${job === on ? 'sel' : ''}${full(job) ? ' full' : ''}` }); e.setAttribute('aria-pressed', job === on); }
+      for (const job in Defense.JOBS) { const K = Defense.JOBS[job], e = btn(r, `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill-rule="evenodd" d="${ICON[job]}" fill="${K.col}"/></svg>${K.name}<small>${job === now ? (n.off ? 'Asleep' : n.wet && job !== 'watch' ? 'Under water' : '✓ Here now') : full(job) ? 'All in use' : Defense.KINDS[K.kind]}</small>`, () => jobs(id, job), { cls: `${job === on ? 'sel' : ''}${full(job) ? ' full' : ''}` }); e.setAttribute('aria-pressed', job === on); }
       const upkeep = kind(on) === 'economy' ? `${Defense.used(G, 'economy')} of ${Defense.limit(G, 'economy')} harvesters in use.` : bill === cost ? (cost ? `Upkeep stays at ${cost} amber every ${Defense.BILL_EVERY} s.` : 'No upkeep.') : `Upkeep goes from ${cost} to ${bill} amber every ${Defense.BILL_EVERY} s.`;
       const say = on === now ? (n.off ? (kind(now) === 'economy' ? '<span class="warn">Asleep: every harvester spot is taken. Clear another harvester to wake it.</span>' : '<span class="warn">Shut down: not enough amber. It starts again when you can pay for it.</span>') : '')
         : full(on) ? '<span class="warn">Every harvester spot is taken. Clear another one first, or gain levels for more.</span>'
           : `<span class="cost">${Defense.SAP} sap. ${upkeep}</span>${bill > G.res.amber && bill > cost ? ` <span class="warn">You have ${G.res.amber} amber, so it would shut down.</span>` : ''}`;
-      const f = el('div', 'foot', `<p>${SHORT[on]} ${say}</p>`); b.append(f); btn(f, on === now ? 'Close' : 'Cancel', close, { cls: 'mid' });
+      const tide = Sim.Shore.here(G) && Sim.Shore.low(n) && on !== 'watch' ? ' <span class="warn">Low ground: it rests while the sea is in.</span>' : '';
+      const f = el('div', 'foot', `<p>${SHORT[on]}${tide} ${say}</p>`); b.append(f); btn(f, on === now ? 'Close' : 'Cancel', close, { cls: 'mid' });
       if (on === now) btn(f, 'Clear this spot<small>Free</small>', () => { Sim.setJob(G, id, null); close(); }, { cls: 'mid' });
       else main(f, full(on) ? 'All in use' : poor ? `Needs ${Defense.SAP} sap, you have ${Math.floor(G.sap)}` : `${now ? 'Change to' : 'Grow'} ${J.name.toLowerCase()}`, () => { if (Sim.setJob(G, id, on)) { last = on; close(); } }, poor || full(on));
     }, null, { tray: true }); box.dataset.node = id; box.dataset.job = on; if (!want) game.frame(n);
@@ -332,7 +333,7 @@ export function makePanels(game) {
   }
 
   // ---------- moments ----------
-  const ALLY_LINES = { newt: 'A small newt with a lamp on its brow. It lights whatever it goes near.', skip: 'All ears and hind legs. It hears trouble before you do.', hop: 'A quick little hunter.', shell: 'A slow, stubborn shell. Beasts go for it first.', moth: 'A pale moth that drifts after trouble.', kit: 'A sharp-toothed kit, fast and fierce.', mud: 'A patient digger, hard to hurt.', crag: 'A sure-footed kid that charges whatever comes close.' };
+  const ALLY_LINES = { pip: 'It has never once caught a wave, or been caught by one.', newt: 'A small newt with a lamp on its brow. It lights whatever it goes near.', skip: 'All ears and hind legs. It hears trouble before you do.', hop: 'A quick little hunter.', shell: 'A slow, stubborn shell. Beasts go for it first.', moth: 'A pale moth that drifts after trouble.', kit: 'A sharp-toothed kit, fast and fierce.', mud: 'A patient digger, hard to hurt.', crag: 'A sure-footed kid that charges whatever comes close.' };
   const told = {
     gate: () => show(() => shape('form')),
     crystal: r => show(() => info(`${RES[r]}s`, ['“Something in these is alive. I could take it in, or give it to a friend.”', `Gather them by growing a branch beside them, once the guards are gone. ${{ ember: 'Ember pushes toward fire.', tide: 'Tide pushes toward water and healing.', frost: 'Frost pushes toward ice that holds beasts still.', storm: 'Storm pushes toward lightning.' }[r]}`])),

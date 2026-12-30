@@ -2,9 +2,11 @@
 // Only looks and layout live here. How a zone plays (cold, slow growth, costly sap, strength) is in rules/sim.js.
 //  sky: low to high. cloud: lit, body, shadow. fog: the banks of mist where you have not been. flora: grass from foot to tip.
 import { PLACE as BASIN, LAY } from './basin.js';
+import { PLACE as SHORE, LAY as SHORE_LAY } from './shore.js';
 import { PLACE as UNDER, LAY as DEEP } from './under.js';
 export const PLACES = {
   basin: BASIN,
+  shore: SHORE,
   under: UNDER,
   glimmer: {
     amb: [[0.035, 0.03, 0.1], [0.15, 0.12, 0.36]], moon: [0.8, 0.42, 0.86], disc: [1, 0.72, 0.95], mist: [[0.03, 0.018, 0.11], [0.22, 0.07, 0.29]], rim: [0.55, 0.28, 0.95], fog: [[0.09, 0.04, 0.25], [0.3, 0.13, 0.5]], tint: [0.9, 0.95, 1.15],
@@ -45,6 +47,7 @@ export const PLACES = {
 // dens: gnawers lie anywhere, the others by the crystals they guard; the order is the order waves bring them in.
 export const LAYOUT = {
   basin: LAY,
+  shore: SHORE_LAY,
   under: DEEP,
   glimmer: { friend: ['hop', 455], other: 'shell', dens: { gnaw: 4, cinder: 3, snap: 3 }, pair: ['ember', 'tide'], side: { cinder: 0, snap: 1 }, more: { ember: 6, tide: 6, amber: 9, honey: 7, sap: 5 }, ring: ['amber', 'honey', 'amber', 'sap', 'honey'] },
   rime: { friend: ['moth', 470], other: 'kit', dens: { gnaw: 3, wolf: 4, elk: 4 }, pair: ['frost', 'storm'], side: { wolf: 0, elk: 1 }, more: { frost: 6, storm: 6, amber: 9, honey: 5, sap: 7 }, ring: ['amber', 'sap', 'amber', 'honey', 'sap'] },

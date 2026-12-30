@@ -8,6 +8,7 @@
 // Written for a camera on its left (L); it is mirrored when the camera stands on the other side. For a new boss, add an entry
 // here and a line in WORDS (fall.js). Without an entry it gets `plain`.
 import { smooth } from './rig.js';
+import { fall as hermitFall } from './shore.js';
 const two = (y0, y1, y, a, b, rest = 1) => { const u = smooth(y0, y1, y); return [[a, (1 - u) * rest], [b, u * rest]]; };
 // a point of a leg: body at the hip, then thigh, then shin. up: 0 at the hip, 1 at the foot
 const leg = (name, body, up, knee = 0.5) => { const a = smooth(0, 0.16, up), b = smooth(knee - 0.14, knee + 0.14, up); return [[body, 1 - a], [name, a * (1 - b)], [name + '2', a * b]]; };
@@ -174,6 +175,9 @@ export const DEATHS = {
       if (f.at(5.95)) { f.thud('chest', 0.3, null, earth); f.sound('breath', 0.5); } if (f.during(6, 8.6) && f.often(24)) f.spark(f.body.where(Math.random() < 0.5 ? 'head' : 'body'), 2, pink, { speed: 0.8, up: 2.2, size: 0.15, life: 2 });
     }
   },
+
+  // The Salt Hermit loses the stump he wears, and it stands up without him (shore.js)
+  hermit: hermitFall(leg),
 
   // The Storm Roc throws its wings wide, climbs once more, and its lightning goes out. It falls, ploughs the ground, and its wings fold last
   roc: {

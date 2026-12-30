@@ -231,6 +231,7 @@ var Sound = (() => {
     mire: { root: 57, scale: [0, 3, 5, 7, 10] },
     crag: { root: 49, scale: [0, 1, 3, 5, 7, 8, 10], chords: [0, 1, 0, 5, 3, 1, 0, 6, 5, 3, 1, 0] },
     basin: { root: 50, scale: [0, 2, 3, 5, 7, 9, 10], chords: [0, 3, 0, 6, 0, 4, 3, 0, 2, 6, 3, 0] },
+    shore: { root: 53, scale: [0, 2, 4, 5, 7, 9, 10], chords: [0, 4, 0, 3, 6, 0, 1, 4, 0, 6, 3, 0] },
     under: { root: 47, scale: [0, 2, 3, 5, 7, 8, 11], chords: [0, 5, 0, 3, 0, 2, 5, 0, 3, 4, 0, 0], cave: true }
   };
   let nextAt = 0, mood = { zone: 'glimmer', battle: false, boss: false }, war = 0;

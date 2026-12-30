@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Glimmerwood in 3D</title>
-<meta name="claude:search" content="Glimmerwood in real-time 3D: an exploration and tower defense game where you are a tree. You grow branches across dark, glowing valleys of wood, ice, mire, sand, storm and darkness, gather amber and crystals, raise thorn towers against waves of beasts, befriend creatures, build them homes on your own trunk, evolve, and at last join your trees into one World Tree. By touch or mouse, with music, saved on your device.">
+<meta name="claude:search" content="Glimmerwood in real-time 3D: an exploration and tower defense game where you are a tree. You grow branches across dark, glowing valleys of wood, ice, mire, sand, storm, darkness and tide, gather amber and crystals, raise thorn towers against waves of beasts, befriend creatures, build them homes on your own trunk, evolve, and at last join your trees into one World Tree. By touch or mouse, with music, saved on your device.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Alegreya:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -30,6 +30,7 @@ button.sel{background:#3b2d6e;color:#fff;box-shadow:inset 0 0 0 2px #8ff6ff}
 #flow{font-size:14px;margin-top:5px!important;display:block!important}
 #flow .up{color:#a8f07a}
 #flow .down{color:#ff9a8a}
+#flow .tide{color:#a8f0e0}
 #map{width:164px;height:164px;border-radius:50%;cursor:pointer;touch-action:manipulation;box-shadow:0 0 0 2px #4a3f70}
 #res svg{filter:drop-shadow(0 1px 2px #0a0418)}
 #side{position:fixed;right:max(12px,env(safe-area-inset-right));top:var(--top);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
@@ -238,6 +239,7 @@ body:not(.ready) #go{visibility:hidden}
 <script src="rules/story.js"></script>
 <script src="rules/basin.js"></script>
 <script src="rules/under.js"></script>
+<script src="rules/shore.js"></script>
 <script src="rules/audio.js"></script>
 <script>
 addEventListener('error', e => { const l = document.getElementById('load'); if (!document.body.classList.contains('ready')) l.textContent = 'This device could not start the 3D view. ' + (e.message || ''); });
