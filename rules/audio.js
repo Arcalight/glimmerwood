@@ -102,7 +102,7 @@ var Sound = (() => {
     feed: { gap: 0.1, vary: 0.06, play: () => shot('feed', 0.174) },
     gnaw: { gap: 0.55, vary: 0.16, play: () => shot('gnaw', 1.25 * 0.174) },
     alarm: { gap: 5, play: () => shot('alarm', 0.5) },
-    // a wave is coming: two recorded wolf howls, one answering the other from across the wood
+    // a wave attacks: two recorded wolf howls, one answering the other from across the wood
     horn: { gap: 2, play: () => {
       if (!ready) return;
       for (const [m, at, vol, side] of [[60, 0, 0.55, -0.45], [61, 1.9, 0.4, 0.45]]) inst('howl', m, at, { dur: 4, vol, rise: 0.05, fall: 0.8, side, bus: fxBus, verb: hall });
@@ -214,8 +214,9 @@ var Sound = (() => {
     if (now.finale === 'boss' && was.finale !== 'boss') { play('horn'); play('charge'); }
     if (now.trees > was.trees) play('evolve');
     if (was.dug && !now.dug && now.finale === 'boss') play('slam');
-    if (now.phase === 'warn' && was.phase !== 'warn') play('horn');
-    if (now.phase === 'attack' && was.phase !== 'attack') play('charge');
+    // 3D version only (Andrew, 29 December 2026): the low charge while a wave gathers, and the wolves howl when it attacks
+    if (now.phase === 'warn' && was.phase !== 'warn') play('charge');
+    if (now.phase === 'attack' && was.phase !== 'attack') play('horn');
     if (now.winding && !was.winding) play('wind');
     if (now.allies > was.allies) play('ally');
     was = now;

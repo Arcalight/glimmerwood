@@ -7,7 +7,9 @@ export function newValley(id = 'glimmer') {
   const put = (list, k, angle, r, need = 150) => { const o = { x: TRUNK.x + Math.cos(angle) * r, y: TRUNK.y + Math.sin(angle) * r, need }; all.push(o); list.push([k, Math.round(o.x), Math.round(o.y)]); return o; };
   // try places until one is clear of everything else, easing off if the valley is crowded
   const place = (list, k, near, far, need = 150, mid = 0, spread = Math.PI) => { for (let i = 0; ; i++) { const a = mid + rnd(-spread, spread), r = Math.sqrt(rnd(near * near, far * far)), x = TRUNK.x + Math.cos(a) * r, y = TRUNK.y + Math.sin(a) * r, ease = Math.max(0, 1 - i / 400); if (all.every(o => Math.hypot(o.x - x, o.y - y) > Math.max(need, o.need) * ease)) return put(list, k, a, r, need); } };
-  const deposits = [], lairs = [], finds = [], a = rnd(0, TAU), turn = Math.random() < 0.5 ? 1 : -1;
+  const deposits = [], lairs = [], finds = [], turn = Math.random() < 0.5 ? 1 : -1; let a = rnd(0, TAU);
+  // on the shore, one of your first two ambers stands on low ground and the other on high, so the tide matters from the start
+  if (ZONES[id].tides) { const wet = (b, r) => Sim.Shore.low({ x: TRUNK.x + Math.cos(b) * r, y: TRUNK.y + Math.sin(b) * r }); for (let i = 0; i < 300 && wet(a, 200) === wet(a + 4.1 * turn, 230); i++) a = rnd(0, TAU); }
   // within your first reach: amber toward a companion's nest, a sap spring, more amber
   put(deposits, 'amber', a, 200); put(finds, L.friend[0], a + 0.12 * turn, L.friend[1]); put(deposits, 'sap', a + 2 * turn, 215); put(deposits, 'amber', a + 4.1 * turn, 230);
   // the next ring out, one thing in each direction, so every early branch finds something (honeycomb has a gnawer on it)

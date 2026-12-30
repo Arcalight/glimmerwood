@@ -198,7 +198,7 @@ export class World {
     if (b.mat) { const u = b.mat.uniforms; u.uG.value = n.g >= 1 ? 1.01 : n.g; b.hurt = Math.max(0, (b.hurt || 0) - dt * 3); if (n.hp < b.hp - 0.01) b.hurt = 1; b.hp = n.hp; u.uAil.value.set(n.burn > 0 ? 1 : 0, n.ice > 0 ? 1 : 0, b.hurt * 0.6, n.cold ? 1 : 0); if (b.on) u.uDrink.value.w += (drink(b.on) - u.uDrink.value.w) * Math.min(1, dt * 2); }
     const job = n.g < 1 ? '' : n.post ? 'post' : n.job || 'bud';
     if (job !== b.job) { b.job = job; b.top.clear(); b.pop = 0; if (job) { const m = new THREE.Mesh(tower(job, land), solid); m.rotation.y = land && job === 'thorn' ? -land.seat : n.id * 2.1; b.top.add(m); if (job !== 'bud' && job !== 'post') b.top.add(new THREE.Mesh(tower('collar'), solid)); } }
-    b.pop = Math.min(1, b.pop + dt * 2.2); const e = 1 + 1.9 * (b.pop - 1) ** 3 + 0.9 * (b.pop - 1) ** 2; b.top.scale.setScalar(Math.max(0.01, e) * (n.off ? 0.7 : 1));
+    b.pop = Math.min(1, b.pop + dt * 2.2); const e = 1 + 1.9 * (b.pop - 1) ** 3 + 0.9 * (b.pop - 1) ** 2; b.top.scale.setScalar(Math.max(0.01, e) * (n.off || n.wet && n.job && n.job !== 'watch' ? 0.7 : 1));
   }
   fell(b) { this.scene.remove(b.g); if (b.mat) { b.g.children[0].geometry.dispose(); b.mat.dispose(); } }
   // trees make way for your branches
